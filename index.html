@@ -1,0 +1,2521 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>戦績ノート</title>
+    <script data-goatcounter="https://hnk-gachi.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+    <style>
+      :root{
+        color-scheme: light dark;
+        --bg:#e9e2d4; --surface:#f7f2e7; --surface2:#efe8d8; --ink:#221c14; --ink2:#6f6353;
+        --line:#cfc3ab; --accent:#b91c1c; --gold:#9a7b2d;
+        --lose-num:#64748b; --win-btn:#b91c1c; --win-btn-shadow:#7f1d1d;
+        --lose-btn:#475569; --lose-btn-shadow:#1e293b;
+        --danger:#dc2626; --danger-line:#f87171;
+        --memo:#f97316;
+        --cal-win-tint:rgba(185,28,28,.13); --cal-lose-tint:rgba(100,116,139,.16);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#12100e; --surface:#1e1b18; --surface2:#2a2521; --ink:#f5efe6; --ink2:#a89a85;
+          --line:#3d362e; --accent:#dc2626; --gold:#c9a86a;
+          --cal-win-tint:rgba(220,38,38,.22); --cal-lose-tint:rgba(100,116,139,.28);
+        }
+      }
+      *{box-sizing:border-box;}
+      html{-webkit-text-size-adjust:100%;}
+      body{margin:0;background:var(--bg);color:var(--ink);
+        font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+        font-size:15px;line-height:1.5;}
+      main{max-width:576px;margin:0 auto;padding:16px 16px 32px;}
+      button{font:inherit;cursor:pointer;color:inherit;}
+      button:disabled{cursor:default;}
+      .hidden{display:none !important;}
+
+      /* header */
+      header.top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px;}
+      .eyebrow{font-size:12px;font-weight:900;letter-spacing:.3em;color:var(--gold);margin:0;}
+      h1{font-size:24px;font-weight:900;letter-spacing:.04em;margin:2px 0 0;}
+      .headbtn{min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:8px;
+        padding:8px 12px;font-size:14px;font-weight:700;}
+
+      /* section titles */
+      .sec-title{border-left:4px solid var(--gold);padding-left:12px;font-size:20px;font-weight:900;margin:0 0 12px;}
+      .sec-h{border-left:4px solid var(--gold);padding-left:12px;font-size:20px;font-weight:900;margin:0;}
+      .sec-h.accent{border-left-color:var(--accent);}
+      .stats-sec{margin-top:28px;}
+      .stats-sec > h3{border-left:4px solid var(--gold);padding-left:12px;font-size:18px;font-weight:900;margin:0 0 12px;}
+
+      /* tabs */
+      .tabs{display:flex;gap:8px;margin-bottom:16px;}
+      .tabs button{flex:1;min-height:44px;border:2px solid var(--line);background:var(--surface);color:var(--ink);
+        border-radius:8px;padding:8px 2px;font-weight:900;font-size:16px;}
+      .tabs button.on{border-color:var(--accent);background:var(--accent);color:#fff;}
+
+      /* generic */
+      .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;}
+      .fl2{display:block;font-size:14px;font-weight:700;margin-bottom:6px;}
+      .note{font-size:12px;color:var(--ink2);line-height:1.6;margin:0;}
+      .err{font-size:14px;font-weight:700;color:var(--danger);margin:0;}
+      input[type="text"],input[type="number"],textarea,select{
+        border:2px solid var(--line);border-radius:8px;background:var(--surface);
+        color:var(--ink);padding:12px 16px;font:inherit;}
+      input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;
+        border:2px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);
+        padding:8px 12px;font:inherit;font-size:16px;}
+      input:disabled{opacity:.5;}
+      textarea{resize:vertical;width:100%;}
+      .big-input{width:100%;font-size:18px;}
+      .mid-input{width:100%;font-size:16px;padding:8px 12px;}
+      .btn{min-height:44px;border:2px solid var(--line);background:var(--surface);border-radius:8px;
+        padding:8px 16px;font-size:14px;font-weight:700;}
+      .btn:disabled{opacity:.4;}
+      .btn-accent{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:900;}
+      .emptybox{border:1px dashed var(--line);border-radius:12px;padding:16px;text-align:center;
+        font-size:14px;color:var(--ink2);margin:0;}
+      .srcnote{font-size:10px;color:var(--ink2);line-height:1.6;margin:6px 0 0;}
+      .srcnote a{color:var(--ink2);}
+
+      /* character grids & chips */
+      .chargrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;}
+      .chargrid button{min-height:32px;padding:4px 0;font-size:11px;white-space:nowrap;font-weight:700;
+        border:2px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);}
+      .chargrid button.on{border-color:var(--accent);background:var(--accent);color:#fff;}
+      .chargrid.gold button.on{border-color:var(--gold);background:var(--gold);}
+      .allrow{margin-bottom:4px;}
+      .allrow button{width:100%;min-height:32px;padding:4px 0;font-size:11px;font-weight:700;
+        border:2px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);}
+      .allrow button.on{border-color:var(--accent);background:var(--accent);color:#fff;}
+      .chiprow{display:flex;flex-wrap:wrap;gap:6px;}
+      .chipbtn{min-height:30px;padding:2px 10px;font-size:12px;font-weight:700;
+        border:2px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);}
+      .chipbtn.on{border-color:var(--accent);background:var(--accent);color:#fff;}
+      .pillrow{display:flex;flex-wrap:wrap;gap:4px;}
+      .pill{min-height:30px;padding:2px 10px;font-size:12px;font-weight:700;border-radius:999px;
+        border:2px solid var(--line);background:var(--surface);color:var(--ink);}
+      .pill .sub{font-size:11px;color:var(--ink2);margin-left:2px;}
+      .pill.on{border-color:var(--accent);background:var(--accent);color:#fff;}
+      .pill.on .sub{color:rgba(255,255,255,.8);}
+      .pill.gold.on{border-color:var(--gold);background:var(--gold);}
+      .expandlink{display:inline-block;margin-top:6px;min-height:30px;padding:2px 8px;font-size:12px;
+        font-weight:700;color:var(--ink2);text-decoration:underline;background:none;border:none;}
+      .sortctl{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+      .sortctl .lab{font-size:12px;font-weight:700;color:var(--ink2);flex:none;}
+
+      /* scoreboard */
+      .sb-main{display:flex;align-items:flex-end;justify-content:center;gap:16px;}
+      .sb-lab{font-size:12px;font-weight:700;color:var(--ink2);text-align:center;margin:0;}
+      .sb-nums{font-size:48px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;text-align:center;margin:0;}
+      .sb-nums .w{color:var(--accent);} .sb-nums .l{color:var(--lose-num);}
+      .sb-nums .dash{font-size:30px;color:var(--ink2);margin:0 4px;}
+      .sb-streak{font-size:20px;font-weight:900;color:var(--accent);white-space:nowrap;margin:0;padding-bottom:6px;}
+      .sb-none{margin:4px 0 0;text-align:center;font-size:14px;font-weight:700;color:var(--ink2);}
+      .sb-vs{margin:8px 0 0;text-align:center;font-size:14px;font-weight:700;color:var(--ink2);}
+      @keyframes pop{0%{transform:scale(1);}35%{transform:scale(1.45);}65%{transform:scale(.93);}100%{transform:scale(1);}}
+      .pop{display:inline-block;animation:pop .5s cubic-bezier(.22,1.4,.36,1);}
+      @media (prefers-reduced-motion: reduce){.pop{animation:none;}}
+
+      /* panels (conditions / filters) */
+      .panel{border:1px solid var(--line);border-radius:12px;background:var(--surface);}
+      .panel-head{display:flex;width:100%;min-height:56px;align-items:center;justify-content:space-between;
+        gap:12px;padding:12px 16px;background:none;border:none;text-align:left;border-radius:12px;}
+      .panel-head .ttl{display:block;font-size:16px;font-weight:900;}
+      .panel-head .sum{display:block;font-size:14px;color:var(--ink2);word-break:break-all;}
+      .panel-head .chev{flex:none;font-size:14px;font-weight:900;color:var(--ink2);}
+      .panel-body{border-top:1px solid var(--line);padding:16px;}
+      .panel-body > * + *{margin-top:16px;}
+
+      /* fixed win/lose bar */
+      #tab-play{padding-bottom:176px;}
+      .wlbar{position:fixed;left:0;right:0;bottom:0;z-index:40;border-top:2px solid var(--line);
+        background:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom));}
+      .wlbar .in{max-width:576px;margin:0 auto;display:flex;gap:12px;}
+      .wlbar button{flex:1;min-height:88px;border:none;border-radius:16px;font-size:36px;font-weight:900;
+        letter-spacing:.1em;color:#fff;}
+      .wlbar .winb{background:var(--win-btn);box-shadow:0 6px 0 var(--win-btn-shadow);}
+      .wlbar .loseb{background:var(--lose-btn);box-shadow:0 6px 0 var(--lose-btn-shadow);}
+      .wlbar button:active{transform:translateY(4px);box-shadow:none;}
+
+      /* match rows */
+      .mlist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;
+        background:var(--surface);overflow:hidden;}
+      .mrow-wrap + .mrow-wrap{border-top:1px solid var(--line);}
+      .mrow-clip{position:relative;overflow:hidden;}
+      .swipe-del{position:absolute;top:0;right:0;bottom:0;width:88px;}
+      .swipe-del button{width:100%;height:100%;border:none;background:var(--win-btn);color:#fff;
+        font-size:16px;font-weight:900;}
+      .mrow{position:relative;background:var(--surface);padding:10px 16px;display:flex;align-items:center;
+        justify-content:space-between;gap:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+        transition:transform .2s ease;}
+      .mrow-main{min-width:0;}
+      .mrow-top{display:flex;align-items:center;gap:12px;min-width:0;}
+      .mrow .tm{flex:none;font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums;line-height:1.2;}
+      .mrow .tm .d2{display:flex;flex-direction:column;font-size:12px;line-height:1.15;}
+      .mrow .who{display:flex;align-items:baseline;min-width:0;font-size:16px;font-weight:700;}
+      .mrow .who .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+      .mrow .who .ch{flex:none;font-weight:700;}
+      .memo-ic{color:var(--memo);flex:none;display:inline-flex;margin-left:6px;align-self:center;}
+      .mrow-sub{display:block;margin-top:2px;font-size:12px;color:var(--ink2);word-break:break-all;}
+      .dupmark{display:block;margin-top:2px;font-size:12px;font-weight:700;color:#b45309;}
+      @media (prefers-color-scheme: dark){.dupmark{color:#fbbf24;}}
+      .mrow-side{display:flex;flex:none;align-items:center;gap:8px;}
+      .reschip{border-radius:6px;padding:4px 12px;font-size:16px;font-weight:900;color:#fff;}
+      .reschip.win{background:var(--win-btn);} .reschip.lose{background:var(--lose-btn);}
+      .reschip.sm{padding:2px 8px;font-size:12px;}
+      .reschip.sm.win{background:var(--accent);} .reschip.sm.lose{background:var(--lose-num);}
+      .editbtn{min-height:30px;border:2px solid var(--line);background:var(--surface);border-radius:8px;
+        padding:2px 10px;font-size:12px;font-weight:700;}
+      .detailrow{display:flex;justify-content:flex-end;margin-bottom:8px;}
+      .smallbtn{min-height:30px;border:2px solid var(--line);background:var(--surface);border-radius:8px;
+        padding:2px 10px;font-size:12px;font-weight:700;}
+      .renamebtn{min-height:36px;border:2px solid var(--gold);background:var(--surface);border-radius:8px;
+        padding:4px 12px;font-size:12px;font-weight:700;}
+      .unknownbtn{flex:none;border:2px solid var(--line);background:var(--surface);border-radius:8px;
+        padding:8px 16px;font-size:14px;font-weight:700;}
+      .unknownbtn.on{border-color:var(--accent);background:var(--accent);color:#fff;}
+
+      /* inline editor */
+      .editor{border-top:1px solid var(--line);padding:12px 16px 16px;background:var(--surface);}
+      .editor > * + *{margin-top:16px;}
+      .wlseg{display:flex;gap:8px;}
+      .wlseg button{flex:1;min-height:44px;border:2px solid var(--line);background:var(--surface);
+        border-radius:8px;font-size:18px;font-weight:900;}
+      .wlseg button.on-w{border-color:var(--win-btn);background:var(--win-btn);color:#fff;}
+      .wlseg button.on-l{border-color:var(--lose-btn);background:var(--lose-btn);color:#fff;}
+      .editor .btnrow{display:flex;gap:8px;}
+      .editor .btnrow .grow{flex:1;}
+      .savebtn{min-height:48px;border:none;border-radius:12px;background:var(--accent);color:#fff;
+        font-size:16px;font-weight:900;padding:10px 16px;}
+      .savebtn:disabled{opacity:.5;}
+      .delask{border:2px solid #fca5a5;border-radius:8px;padding:12px;}
+      .delbtn{width:100%;min-height:44px;border:2px solid #fca5a5;background:none;border-radius:8px;
+        color:#b91c1c;font-size:14px;font-weight:900;}
+      @media (prefers-color-scheme: dark){.delbtn{color:#f87171;}}
+      .delconfirm{border-top:1px solid var(--line);padding:12px 16px;background:var(--surface);}
+      .morebtn{margin-top:12px;width:100%;min-height:48px;border:2px solid var(--line);background:var(--surface);
+        border-radius:12px;font-size:14px;font-weight:900;}
+
+      /* history */
+      .hitline{margin:16px 0 12px;font-size:14px;font-weight:700;color:var(--ink2);}
+      .daygroup + .daygroup{margin-top:16px;}
+      .dayhead{display:flex;width:100%;min-height:48px;align-items:center;justify-content:space-between;gap:12px;
+        padding:8px 16px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;text-align:left;}
+      .dayhead .dl{font-size:16px;font-weight:900;}
+      .dayhead .cnt{margin-left:12px;font-size:14px;font-weight:700;color:var(--ink2);}
+      .dayhead .chev{flex:none;font-size:14px;font-weight:900;color:var(--ink2);}
+      .daybody{margin-top:8px;}
+
+      /* stats */
+      .total-card{text-align:center;}
+      .total-card .lab{font-size:12px;font-weight:700;color:var(--ink2);margin:0;}
+      .total-nums{font-size:48px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;margin:4px 0 0;}
+      .total-nums .w{color:var(--accent);} .total-nums .l{color:var(--lose-num);}
+      .total-nums .dash{font-size:30px;color:var(--ink2);margin:0 4px;}
+      .total-sub{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--ink2);}
+      .total-sub .rate{font-size:16px;font-weight:900;color:var(--ink);}
+      .total-streak{margin:8px 0 0;font-size:14px;font-weight:700;color:var(--ink2);}
+      .total-streak .n{font-size:16px;font-weight:900;color:var(--accent);}
+      .agglist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;
+        background:var(--surface);overflow:hidden;}
+      .agglist > li + li{border-top:1px solid var(--line);}
+      .aggrow{padding:10px 16px;}
+      .aggrow.clickable{cursor:pointer;}
+      .aggrow .l1{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
+      .aggrow .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:700;}
+      .aggrow .rt{display:flex;flex:none;align-items:baseline;gap:12px;}
+      .aggrow .cnt{font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums;}
+      .aggrow .rate{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;}
+      .aggrow .chev{font-size:12px;color:var(--ink2);}
+      .aggbar{margin-top:6px;height:6px;border-radius:999px;background:var(--surface2);overflow:hidden;}
+      .aggbar > div{height:100%;background:var(--accent);}
+      .aggrow .meta{margin-top:4px;font-size:12px;color:var(--ink2);}
+      .aggrow .recent{display:block;margin-top:2px;font-size:12px;color:var(--ink2);}
+      .aggrow .recent .marks{margin-left:4px;letter-spacing:.2em;font-size:12px;}
+      .aggrow .recent .marks .w{color:var(--accent);font-weight:900;}
+      .aggrow .recent .marks .l{color:var(--lose-num);font-weight:900;}
+      .subbox{margin:0 16px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);padding:0 12px;}
+      .subrow{padding:6px 0;}
+      .subrow + .subrow{border-top:1px solid var(--line);}
+      .subrow .l1{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
+      .subrow .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700;}
+      .subrow .rate{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;}
+      .subrow .meta{margin-top:2px;display:flex;flex-wrap:wrap;gap:0 12px;font-size:12px;color:var(--ink2);}
+      .daybox{margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 10px;}
+      .dayrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0;}
+      .dayrow + .dayrow{border-top:1px solid var(--line);}
+      .dayrow .dl2{font-size:12px;font-weight:700;}
+      .dayrow .rt{display:flex;flex:none;align-items:baseline;gap:8px;font-size:12px;font-variant-numeric:tabular-nums;}
+      .dayrow .cnt{color:var(--ink2);} .dayrow .rate{font-weight:900;}
+      .winrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 16px;}
+      .filter-card{margin-top:28px;}
+
+      /* chart */
+      .chartbox{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px 8px 4px;}
+      svg.chart{width:100%;height:auto;display:block;}
+      .chart-legend{display:flex;flex-wrap:wrap;gap:4px 16px;padding:0 8px 4px;font-size:12px;font-weight:700;color:var(--ink2);}
+      .chart-legend .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+      .chart-info{margin:8px 0 0;text-align:center;font-size:14px;}
+      .chart-info .dt{font-weight:700;}
+      .chart-info .dim{color:var(--ink2);font-variant-numeric:tabular-nums;margin-left:8px;}
+      .chart-info .rv{margin-left:8px;white-space:nowrap;}
+      .chart-info .rv b{font-weight:900;font-variant-numeric:tabular-nums;}
+      .chart-note{margin:4px 0 0;text-align:center;font-size:12px;color:var(--ink2);}
+
+      /* calendar */
+      .cal-thr{display:flex;align-items:center;gap:8px;padding:0 4px;margin-bottom:8px;flex-wrap:wrap;}
+      .cal-thr .lab{font-size:14px;font-weight:700;}
+      .cal-thr input{width:80px;padding:6px 8px;text-align:right;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;}
+      .cal-thr .pct{font-size:14px;font-weight:700;}
+      .cal-thr .hint{font-size:12px;color:var(--ink2);}
+      .cal-box{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px;}
+      .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+      .cal-head .ym{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;margin:0;}
+      .cal-nav{min-height:40px;min-width:44px;border:1px solid var(--line);background:var(--surface2);
+        border-radius:8px;font-size:16px;font-weight:900;}
+      .cal-nav.txt{min-width:0;padding:0 10px;font-size:12px;font-weight:700;}
+      .cal-dows{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px;font-weight:700;color:var(--ink2);}
+      .cal-dows .sun{color:var(--accent);}
+      .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px;}
+      .cal-day{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;
+        padding:4px 2px;border:1.5px solid transparent;border-radius:8px;background:none;color:var(--ink);}
+      .cal-day .d{font-size:14px;line-height:1;font-variant-numeric:tabular-nums;}
+      .cal-day .wl2{margin-top:4px;font-size:10px;font-weight:700;line-height:1.3;color:var(--ink2);
+        font-variant-numeric:tabular-nums;text-align:center;}
+      .cal-day.has .d{font-weight:900;}
+      .cal-day.none{opacity:.45;}
+      .cal-day.none .d{font-weight:400;color:var(--ink2);}
+      .cal-day.today{border-color:var(--gold);}
+      .cal-day.sel{border-color:var(--accent);}
+      .cal-day.win{background:var(--cal-win-tint);}
+      .cal-day.lose{background:var(--cal-lose-tint);}
+      .cal-note{margin:8px 0 0;font-size:11px;color:var(--ink2);line-height:1.6;}
+      .cal-day-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:12px 0 8px;padding:0 4px;}
+      .cal-day-head .dl{font-size:16px;font-weight:900;}
+      .cal-day-head .sm{font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums;}
+      .cal-day-head .sm b{color:var(--ink);font-weight:900;}
+      .cal-mrow{display:flex;align-items:center;gap:8px;padding:8px 12px;}
+      .cal-mrow .tm{flex:none;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;}
+      .cal-mrow .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700;}
+      .cal-mrow .who .ch{font-size:12px;color:var(--ink2);margin-left:4px;}
+      .cal-mrow .mine{flex:none;font-size:12px;color:var(--ink2);}
+
+      /* profile form */
+      .pf-heading{font-size:20px;font-weight:900;letter-spacing:.04em;margin:0;}
+      .pf-form > * + *{margin-top:20px;}
+      .pf-stores > * + *{margin-top:8px;}
+      .store-row{display:flex;gap:8px;}
+      .store-row input{flex:1;min-width:0;font-size:18px;}
+      .store-row button{flex:none;min-height:44px;border:2px solid var(--line);background:var(--surface);
+        border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;}
+      .addstore{width:100%;min-height:44px;border:2px dashed var(--line);background:none;border-radius:8px;
+        padding:8px 16px;font-size:14px;font-weight:700;color:var(--ink2);}
+      .pf-save{width:100%;min-height:56px;border:none;border-radius:12px;background:var(--accent);color:#fff;
+        font-size:20px;font-weight:900;}
+      .pf-save:disabled{opacity:.5;}
+
+      /* data management */
+      .dm h2{font-size:20px;font-weight:900;letter-spacing:.04em;margin:0;}
+      .dm .intro{margin:4px 0 0;font-size:14px;color:var(--ink2);line-height:1.6;}
+      .dm h3{font-size:16px;font-weight:900;margin:0;}
+      .dm .sub{margin:4px 0 0;font-size:14px;color:var(--ink2);line-height:1.6;}
+      .dm .block{margin-top:20px;}
+      .dm .block.sep{border-top:1px dashed var(--line);padding-top:20px;}
+      .dm .notice{margin-top:12px;background:var(--surface2);border-radius:8px;padding:12px;font-size:14px;font-weight:700;}
+      .dm .fname{margin:8px 0 0;font-size:14px;color:var(--ink2);}
+      .dm .preview{margin-top:12px;background:var(--surface2);border-radius:8px;padding:12px;}
+      .dm .preview .pt{font-size:14px;font-weight:700;margin:0;}
+      .dm .preview .pt .dim{color:var(--ink2);font-weight:400;}
+      .warnbox{margin-top:12px;border:2px solid var(--danger-line);border-radius:8px;padding:12px;}
+      .warnbox .wt{font-size:14px;font-weight:700;color:var(--danger);margin:0;}
+      .checkline{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:14px;font-weight:700;}
+      .checkline input{width:20px;height:20px;flex:none;margin-top:1px;}
+      .radioline{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.6;}
+      .radioline input{width:20px;height:20px;flex:none;margin-top:2px;}
+      .radioline .rb{font-weight:700;}
+      .dm .runbtn{margin-top:12px;width:100%;min-height:48px;border:none;border-radius:8px;background:var(--accent);
+        color:#fff;font-size:16px;font-weight:900;padding:8px 16px;}
+      .dm .runbtn:disabled{opacity:.5;}
+      .dm .danger-h{color:var(--danger);}
+      .dm .delbtn2{min-height:44px;border:2px solid var(--danger-line);background:var(--surface);border-radius:8px;
+        color:var(--danger);font-size:14px;font-weight:700;padding:8px 16px;}
+      .dm .delconfirm2{margin-top:8px;border:2px solid var(--danger-line);background:var(--surface2);border-radius:8px;padding:12px;}
+      .dm .delconfirm2 .wt{font-size:14px;font-weight:700;color:var(--danger);margin:0;}
+      .dm .btnrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+      .dm .btnrow2{display:flex;gap:8px;margin-top:12px;}
+      .dm .btnrow2 button{flex:1;}
+
+      /* modal */
+      .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:none;
+        align-items:flex-end;justify-content:center;padding:16px;}
+      .modal-bg.open{display:flex;}
+      @media (min-width:640px){.modal-bg{align-items:center;}}
+      .modal{background:var(--surface);color:var(--ink);width:100%;max-width:448px;max-height:92vh;overflow-y:auto;
+        border:1px solid var(--line);border-radius:16px;padding:20px;}
+      .modal h3{margin:0;font-size:18px;font-weight:900;}
+      .modal .desc{margin:8px 0 0;font-size:14px;color:var(--ink2);line-height:1.6;}
+      .modal .btnrow{display:flex;gap:8px;margin-top:16px;}
+      .modal .btnrow .grow{flex:1;}
+      .rowflex{display:flex;gap:8px;align-items:stretch;}
+      .rowflex > *{min-width:0;}
+      .grow{flex:1;}
+      .mt8{margin-top:8px;} .mt16{margin-top:16px;} .mt20{margin-top:20px;}
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <div>
+          <p class="eyebrow">AC北斗の拳</p>
+          <h1>戦績ノート</h1>
+        </div>
+        <button type="button" class="headbtn hidden" id="profile-btn">プロフィール</button>
+      </header>
+
+      <!-- プロフィール未設定：設定フォーム＋データ管理 -->
+      <div id="setup-view" class="hidden">
+        <div class="card">
+          <p class="note" style="font-size:14px;margin-bottom:16px;">まずはあなたのプレイヤー名とメインキャラを設定してください。サブキャラやよく行くゲーセンも登録できます（あとから変更できます）。バックアップファイルがある場合は、下のデータ管理から復元もできます。</p>
+          <div id="setup-form-mount"></div>
+        </div>
+        <div id="dm-setup" class="mt16"></div>
+      </div>
+
+      <!-- プロフィール編集：フォーム＋データ管理 -->
+      <div id="profile-view" class="hidden">
+        <div class="card">
+          <div id="profile-form-mount"></div>
+        </div>
+        <div id="dm-profile" class="mt16"></div>
+      </div>
+
+      <!-- 本体：3タブ -->
+      <div id="main-view" class="hidden">
+        <nav class="tabs" id="tabs">
+          <button type="button" data-tab="play" class="on">記録する</button>
+          <button type="button" data-tab="stats">集計</button>
+          <button type="button" data-tab="history">全履歴・検索</button>
+        </nav>
+
+        <!-- ============ 記録する ============ -->
+        <section id="tab-play">
+          <div class="card">
+            <div class="sb-main">
+              <div>
+                <p class="sb-lab">今日の通算</p>
+                <p class="sb-nums"><span class="w" id="sb-w">0</span><span class="dash">-</span><span class="l" id="sb-l">0</span></p>
+              </div>
+              <p class="sb-streak hidden" id="sb-streak">🔥 <span id="sb-streak-num">0</span>連勝中</p>
+            </div>
+            <p class="sb-none hidden" id="sb-none">まだ対戦なし</p>
+            <p class="sb-vs" id="sb-vs"></p>
+          </div>
+
+          <div class="mt20">
+            <h2 class="sec-h accent">対戦相手</h2>
+            <div class="mt16">
+              <div class="rowflex">
+                <input type="text" id="opp-name" class="big-input grow" placeholder="相手の名前" autocomplete="off" aria-label="相手プレイヤー名" />
+                <button type="button" class="unknownbtn" id="opp-unknown" aria-pressed="false">不明</button>
+              </div>
+              <div id="opp-rename-wrap" class="hidden mt8">
+                <button type="button" class="renamebtn" id="opp-rename-btn"></button>
+              </div>
+              <div id="opp-chips-wrap" class="mt16 hidden">
+                <div class="pillrow" id="opp-chips"></div>
+                <button type="button" class="expandlink hidden" id="opp-chips-toggle"></button>
+              </div>
+            </div>
+            <div class="mt16">
+              <span class="fl2">相手のキャラ</span>
+              <div class="chargrid" id="opp-char-grid"></div>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-top:24px;">
+            <button type="button" class="panel-head" id="cond-toggle" aria-expanded="false">
+              <span class="grow">
+                <span class="ttl">対戦条件</span>
+                <span class="sum" id="cond-summary"></span>
+              </span>
+              <span class="chev" id="cond-chev">開く ▼</span>
+            </button>
+            <div class="panel-body hidden" id="cond-panel">
+              <div>
+                <label class="fl2" for="cond-shop">店舗</label>
+                <div id="shop-chips"></div>
+                <input type="text" id="cond-shop" class="big-input" placeholder="例：〇〇ゲームセンター" autocomplete="off" />
+                <div id="shop-rename-wrap" class="hidden mt8">
+                  <button type="button" class="renamebtn" id="shop-rename-btn"></button>
+                </div>
+              </div>
+              <div>
+                <span class="fl2">対戦形式</span>
+                <div class="chiprow" id="cond-format"></div>
+              </div>
+              <div>
+                <span class="fl2">自分のキャラ</span>
+                <div class="chargrid" id="my-char-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="err hidden" id="play-error" style="margin-top:16px;"></p>
+
+          <div style="margin-top:32px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
+              <h2 class="sec-h">対戦履歴</h2>
+              <button type="button" class="smallbtn" id="goto-history" style="min-height:36px;">全履歴・検索へ</button>
+            </div>
+            <div id="recent-area"></div>
+          </div>
+
+          <div class="wlbar">
+            <div class="in">
+              <button type="button" class="winb" id="btn-win" aria-label="勝ちを記録">勝ち</button>
+              <button type="button" class="loseb" id="btn-lose" aria-label="負けを記録">負け</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 集計 ============ -->
+        <section id="tab-stats" class="hidden">
+          <h2 class="sec-title">集計</h2>
+          <p class="emptybox hidden" id="st-empty">まだ記録がありません。対戦を記録すると、ここに集計が表示されます。</p>
+          <div id="st-body">
+            <div class="card total-card" id="st-total"></div>
+
+            <section class="stats-sec">
+              <h3>自分キャラ別</h3>
+              <div id="st-mychar-sort"></div>
+              <div id="st-mychar"></div>
+            </section>
+
+            <div class="card filter-card">
+              <span class="fl2">自分の使用キャラで絞り込み</span>
+              <div id="st-filter"></div>
+              <p class="note" id="st-filter-note" style="margin-top:8px;" aria-live="polite"></p>
+            </div>
+
+            <section class="stats-sec">
+              <h3>直近の勝率</h3>
+              <div id="st-recent"></div>
+            </section>
+
+            <section class="stats-sec">
+              <h3>勝率の推移</h3>
+              <div id="st-chart"></div>
+            </section>
+
+            <section class="stats-sec">
+              <h3>相手キャラ別（相性）</h3>
+              <div id="st-oppchar-sort"></div>
+              <div id="st-oppchar"></div>
+            </section>
+
+            <section class="stats-sec">
+              <h3>相手プレイヤー別</h3>
+              <div id="st-opp-sort"></div>
+              <div id="st-opp"></div>
+              <div id="st-opp-more"></div>
+            </section>
+
+            <section class="stats-sec">
+              <h3>カレンダー</h3>
+              <div id="st-cal"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ============ 全履歴・検索 ============ -->
+        <section id="tab-history" class="hidden">
+          <h2 class="sec-title">全対戦履歴</h2>
+          <div class="panel">
+            <button type="button" class="panel-head" id="hist-toggle" aria-expanded="false">
+              <span class="grow">
+                <span class="ttl">絞り込み・検索</span>
+                <span class="sum" id="hist-summary">条件なし（全件表示）</span>
+              </span>
+              <span class="chev" id="hist-chev">開く ▼</span>
+            </button>
+            <div class="panel-body hidden" id="hist-panel">
+              <div class="rowflex">
+                <div class="grow"><label class="fl2" for="f-from">日付（から）</label><input type="date" id="f-from" /></div>
+                <div class="grow"><label class="fl2" for="f-to">日付（まで）</label><input type="date" id="f-to" /></div>
+              </div>
+              <div>
+                <label class="fl2" for="f-opp">相手プレイヤー</label>
+                <select id="f-opp" class="mid-input"></select>
+              </div>
+              <div>
+                <span class="fl2">自分のキャラ</span>
+                <div id="f-mychar"></div>
+              </div>
+              <div>
+                <span class="fl2">相手のキャラ</span>
+                <div id="f-oppchar"></div>
+              </div>
+              <div>
+                <label class="fl2" for="f-shop">店舗</label>
+                <select id="f-shop" class="mid-input"></select>
+              </div>
+              <div>
+                <span class="fl2">勝敗</span>
+                <div class="chiprow" id="f-result">
+                  <button type="button" class="chipbtn" data-r="">すべて</button>
+                  <button type="button" class="chipbtn" data-r="win">勝ちのみ</button>
+                  <button type="button" class="chipbtn" data-r="lose">負けのみ</button>
+                </div>
+              </div>
+              <div>
+                <label class="fl2" for="f-memo">メモ検索</label>
+                <input type="text" id="f-memo" class="mid-input" placeholder="メモに含まれる言葉" autocomplete="off" />
+                <button type="button" class="chipbtn mt8" id="f-memoonly" aria-pressed="false">メモありのみ</button>
+              </div>
+              <div>
+                <button type="button" class="btn" id="f-reset" style="width:100%;font-weight:900;">絞り込みをリセット</button>
+              </div>
+            </div>
+          </div>
+          <p class="hitline" id="f-count" aria-live="polite"></p>
+          <div id="history-area"></div>
+        </section>
+      </div>
+
+      <!-- データ管理（プロフィール未設定時／編集中に表示位置を移す） -->
+      <section class="card dm" id="dm-section">
+        <h2>データ管理</h2>
+        <p class="intro" id="dm-intro"></p>
+        <p class="notice hidden" id="dm-notice"></p>
+        <p class="err hidden" id="dm-error" style="margin-top:12px;"></p>
+
+        <div class="block">
+          <h3>CSVで書き出す</h3>
+          <p class="sub">全対戦記録をCSVファイルでダウンロードします。列は日時・店舗・形式・自キャラ・相手プレイヤー・相手キャラ・勝敗・メモです。</p>
+          <div class="btnrow">
+            <button type="button" class="btn" id="csv-export"></button>
+          </div>
+        </div>
+
+        <div class="block sep">
+          <h3>CSVを取り込む</h3>
+          <p class="sub">書き出したCSVと同じ形式のファイルを読み込みます。ファイルを選ぶと、取り込む前に件数と方式を確認できます。</p>
+          <input type="file" id="csv-file" accept=".csv,text/csv" class="hidden" aria-label="取り込むCSVファイル" />
+          <div class="btnrow">
+            <button type="button" class="btn" id="csv-pick">CSVファイルを選ぶ</button>
+          </div>
+          <p class="fname hidden" id="csv-fname"></p>
+          <div id="csv-preview"></div>
+        </div>
+
+        <div class="block sep">
+          <h3>JSONバックアップ／復元</h3>
+          <p class="sub">プロフィールを含む全データを1つのJSONファイルに書き出します。復元すると、今のデータはバックアップの内容で置き換わります。</p>
+          <div class="btnrow">
+            <button type="button" class="btn" id="json-export">バックアップをダウンロード</button>
+            <input type="file" id="json-file" accept=".json,application/json" class="hidden" aria-label="復元するバックアップファイル" />
+            <button type="button" class="btn" id="json-pick">バックアップファイルを選んで復元</button>
+          </div>
+          <p class="fname hidden" id="json-fname"></p>
+          <div id="json-preview"></div>
+        </div>
+
+        <div class="block sep">
+          <h3 class="danger-h">全データ削除</h3>
+          <p class="sub">対戦記録とプロフィールをすべて削除します。必要な場合は、先にバックアップを書き出してください。</p>
+          <div id="wipe-area"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 名前変更モーダル -->
+    <div class="modal-bg" id="rename-modal">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h3 id="rename-title"></h3>
+        <p class="desc" id="rename-desc"></p>
+        <div class="mt16">
+          <label class="fl2" for="rename-input">新しい名前</label>
+          <input type="text" id="rename-input" class="big-input" placeholder="新しい名前" autocomplete="off" style="font-weight:700;" />
+        </div>
+        <p class="err hidden" id="rename-error" style="margin-top:8px;"></p>
+        <div class="btnrow">
+          <button type="button" class="savebtn grow" id="rename-run" style="min-height:48px;font-size:16px;border-radius:8px;">変更する</button>
+          <button type="button" class="btn grow" id="rename-cancel" style="font-weight:900;">キャンセル</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+    'use strict';
+    /* ================= 定数 ================= */
+    var CHARS = ['ケンシロウ','ラオウ','トキ','ジャギ','シン','レイ','ユダ','サウザー','ハート様','マミヤ'];
+    var ABBR = {'ケンシロウ':'KE','ラオウ':'RA','トキ':'TO','ジャギ':'JA','シン':'SH','レイ':'RE','ユダ':'JU','サウザー':'TH','ハート様':'HE','マミヤ':'MA'};
+    var FORMATS = ['野試合','ガチ','大会','紅白戦','その他'];
+    var PRESET_SHOPS = ['GiGO札幌駅西口','G-Baoa・g','ゲームコーナー東部','プレイスポットビッグワン2nd','ビデオゲームミュージアム ロボット 深谷店','西日暮里 ゲームスポットバーサス','ゲームニュートン板橋店','ゲームセンターWill','GiGO神栖','土浦ビデオゲームE201','山梨ゲーミングサークル','ラッキー中央フェリシダ','ポート24八事','ゲームセンターBOX.Q3','ポート24浜松店','バイパスレジャーランド藤江本館','アテナ日本橋','遊スペースマジカル','ファンタジスタ','プレイドーム松山店','徳島ゲーセンリバース','G-Stage七隈店','ネットカフェジョイボックス','家庭用'];
+    var LS_KEY = 'hnk-match-note-v1';
+    var UNKNOWN = '不明';
+    var SRC_URL = 'https://note.com/brave_gerbil132/n/nd1efb08b5740';
+    var SWIPE_W = 88;
+
+    /* ================= 状態 ================= */
+    function defaultProfile(){ return {name:'', main:'', subs:[], homes:[]}; }
+    function defaultCond(){ return {shop:'', format:'ガチ', myChar:'', oppName:'', oppUnknown:false, oppChar:''}; }
+    function defaultState(){
+      return { profileSet:false, profile:defaultProfile(), matches:[], cond:defaultCond(), calThreshold:50 };
+    }
+    var state;
+    try{
+      var raw = localStorage.getItem(LS_KEY);
+      state = raw ? JSON.parse(raw) : defaultState();
+      if(!state || !Array.isArray(state.matches)) state = defaultState();
+      if(!state.profile) state.profile = defaultProfile();
+      if(!Array.isArray(state.profile.subs)) state.profile.subs = [];
+      if(!Array.isArray(state.profile.homes)) state.profile.homes = [];
+      if(!state.cond) state.cond = defaultCond();
+      if(typeof state.cond.oppUnknown !== 'boolean') state.cond.oppUnknown = false;
+      if(typeof state.calThreshold !== 'number') state.calThreshold = 50;
+      state.matches.forEach(function(m){
+        if(typeof m.oppUnknown !== 'boolean') m.oppUnknown = (m.oppName === UNKNOWN);
+        if(typeof m.memo !== 'string') m.memo = '';
+      });
+      if(typeof state.profileSet !== 'boolean') state.profileSet = !!(state.profile.name && state.profile.name.trim());
+    }catch(e){ state = defaultState(); }
+    function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+    function uid(){ return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+    /* ================= ユーティリティ ================= */
+    function $(id){ return document.getElementById(id); }
+    function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    function pad(n){ return (n<10?'0':'')+n; }
+    function dayKey(ts){ var d=new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+    var DOW = ['日','月','火','水','木','金','土'];
+    function fmtDate(ts){ var d=new Date(ts); return (d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')'; }
+    function timeHM(ts){ var d=new Date(ts); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+    function todayKey(){ return dayKey(Date.now()); }
+    function isTodayTs(ts){ return dayKey(ts)===todayKey(); }
+    function sortedMatches(){ return state.matches.slice().sort(function(a,b){ return a.ts-b.ts; }); }
+    function nfMatches(){ return sortedMatches().reverse(); } /* 新しい順 */
+    function wlOf(list){ var w=0; for(var i=0;i<list.length;i++) if(list[i].result==='win') w++; return {w:w, l:list.length-w, n:list.length}; }
+    function winRateText(w, l){ var t=w+l; if(!t) return '—'; return (w/t*100).toFixed(1)+'%'; }
+    function winRateOf(w, l){ var t=w+l; return t ? w/t : 0; }
+    function playerKeyOf(m){ return (m.oppUnknown ? '?' : '') + (m.oppName || UNKNOWN); }
+    function dispName(m){ return m.oppName || UNKNOWN; }
+    var MEMO_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3z"/><path d="M15 3v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>';
+    function memoIcon(){ return '<span class="memo-ic" role="img" aria-label="メモあり" title="メモあり">'+MEMO_SVG+'</span>'; }
+    function srcNoteHtml(){
+      return '<p class="srcnote">店舗一覧の出典：鏡月さんのnote <a href="'+SRC_URL+'" target="_blank" rel="noopener">'+SRC_URL+'</a></p>';
+    }
+    /* 重複の可能性：同じ相手（名前＋不明フラグ＋キャラ）・同じ勝敗が60秒以内 */
+    function computeDupIds(){
+      var ids = {}, ms = sortedMatches();
+      for(var i=0;i<ms.length;i++){
+        for(var j=i+1;j<ms.length;j++){
+          if(ms[j].ts - ms[i].ts > 60000) break;
+          var a=ms[i], b=ms[j];
+          if(a.oppName===b.oppName && a.oppUnknown===b.oppUnknown && a.oppChar===b.oppChar && a.result===b.result){
+            ids[a.id]=1; ids[b.id]=1;
+          }
+        }
+      }
+      return ids;
+    }
+    function lastUsedChar(name){
+      var ms = nfMatches();
+      for(var i=0;i<ms.length;i++) if(!ms[i].oppUnknown && ms[i].oppName===name) return ms[i].oppChar;
+      return '';
+    }
+    function pastOpponents(){
+      var seen={}, out=[];
+      nfMatches().forEach(function(m){
+        if(m.oppUnknown) return;
+        var n=m.oppName; if(!n || seen[n]) return;
+        seen[n]=1; out.push({name:n, char:m.oppChar});
+      });
+      return out;
+    }
+    function knownStoresFromMatches(){
+      var seen={}, out=[];
+      nfMatches().forEach(function(m){ if(m.shop && !seen[m.shop]){ seen[m.shop]=1; out.push(m.shop); } });
+      return out;
+    }
+    function storeCandidates(){
+      var seen={}, out=[];
+      state.profile.homes.concat(PRESET_SHOPS, knownStoresFromMatches()).forEach(function(s){
+        if(s && !seen[s]){ seen[s]=1; out.push(s); }
+      });
+      return out;
+    }
+    function myCharOptions(){
+      var main = state.profile.main, subs = state.profile.subs || [];
+      var out = [];
+      if(main) out.push(main);
+      subs.forEach(function(c){ if(c!==main && out.indexOf(c)<0) out.push(c); });
+      CHARS.forEach(function(c){ if(out.indexOf(c)<0) out.push(c); });
+      return out;
+    }
+
+    /* ================= 共通部品 ================= */
+    /* キャラグリッド（名前のみ・5列）。opts: {gold, allLabel, onPick} */
+    function buildCharGrid(el, options, selected, opts){
+      opts = opts || {};
+      el.innerHTML='';
+      el.className = 'chargrid' + (opts.gold ? ' gold' : '');
+      options.forEach(function(c){
+        var b=document.createElement('button');
+        b.type='button'; b.dataset.char=c; b.textContent=c;
+        var on = Array.isArray(selected) ? selected.indexOf(c)>=0 : (selected===c);
+        if(on) b.classList.add('on');
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.addEventListener('click', function(){ opts.onPick && opts.onPick(c); });
+        el.appendChild(b);
+      });
+    }
+    /* 「全キャラ／すべて」を上段に置くフィルタ用グリッド */
+    function buildFilterGrid(wrap, options, value, allLabel, onPick){
+      wrap.innerHTML='';
+      var allRow=document.createElement('div'); allRow.className='allrow';
+      var ab=document.createElement('button');
+      ab.type='button'; ab.textContent=allLabel;
+      if(value==='') ab.classList.add('on');
+      ab.addEventListener('click', function(){ onPick(''); });
+      allRow.appendChild(ab); wrap.appendChild(allRow);
+      var grid=document.createElement('div');
+      buildCharGrid(grid, options, value, {onPick:onPick});
+      wrap.appendChild(grid);
+    }
+    /* 店舗候補チップ（折りたたみ＋出典注記つき） */
+    function buildStoreChips(wrap, options, value, onPick, expanded, onToggleExpand){
+      wrap.innerHTML='';
+      if(!options.length) return;
+      var COLLAPSED=8;
+      var shown = expanded ? options.slice() : options.slice(0, COLLAPSED);
+      var ai = options.indexOf(value);
+      if(!expanded && ai>=COLLAPSED) shown.push(options[ai]);
+      var row=document.createElement('div'); row.className='pillrow';
+      shown.forEach(function(s){
+        var b=document.createElement('button');
+        b.type='button'; b.className='pill gold'+(value===s?' on':''); b.textContent=s;
+        b.setAttribute('aria-pressed', value===s ? 'true' : 'false');
+        b.addEventListener('click', function(){ onPick(s); });
+        row.appendChild(b);
+      });
+      wrap.appendChild(row);
+      if(options.length>COLLAPSED){
+        var t=document.createElement('button');
+        t.type='button'; t.className='expandlink';
+        t.textContent = expanded ? '候補を閉じる' : '候補をすべて表示（全'+options.length+'件）';
+        t.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        t.addEventListener('click', function(){ onToggleExpand(); });
+        wrap.appendChild(t);
+      }
+      var note=document.createElement('div'); note.innerHTML=srcNoteHtml();
+      wrap.appendChild(note.firstChild);
+    }
+    /* 並び替えコントロール */
+    function buildSortControl(wrap, label, options, value, onPick){
+      wrap.innerHTML='';
+      wrap.className='sortctl';
+      var lab=document.createElement('span'); lab.className='lab'; lab.textContent=label;
+      wrap.appendChild(lab);
+      var row=document.createElement('div'); row.className='chiprow';
+      options.forEach(function(o){
+        var b=document.createElement('button');
+        b.type='button'; b.className='chipbtn'+(value===o.v?' on':''); b.textContent=o.label;
+        b.setAttribute('aria-checked', value===o.v ? 'true' : 'false');
+        b.addEventListener('click', function(){ onPick(o.v); });
+        row.appendChild(b);
+      });
+      wrap.appendChild(row);
+    }
+
+    /* ================= 画面切替 ================= */
+    var currentTab='play';
+    var editingProfile=false;
+    function showView(){
+      var has = state.profileSet;
+      $('setup-view').classList.toggle('hidden', has);
+      $('profile-view').classList.toggle('hidden', !(has && editingProfile));
+      $('main-view').classList.toggle('hidden', !(has && !editingProfile));
+      var pb=$('profile-btn');
+      pb.classList.toggle('hidden', !has);
+      pb.textContent = editingProfile ? '閉じる' : 'プロフィール';
+      var dm=$('dm-section');
+      if(!has) $('dm-setup').appendChild(dm);
+      else if(editingProfile) $('dm-profile').appendChild(dm);
+      /* 本体（3タブ）表示中はデータ管理を出さない（試作どおり、設定／編集中のみ表示） */
+      dm.classList.toggle('hidden', has && !editingProfile);
+      if(!has) renderProfileForm($('setup-form-mount'), 'プロフィール設定');
+      if(has && editingProfile) renderProfileForm($('profile-form-mount'), 'プロフィール編集');
+      renderDM();
+    }
+    $('profile-btn').addEventListener('click', function(){
+      editingProfile=!editingProfile;
+      showView();
+    });
+    function switchTab(t){
+      currentTab=t;
+      var btns=$('tabs').querySelectorAll('button');
+      for(var i=0;i<btns.length;i++) btns[i].classList.toggle('on', btns[i].dataset.tab===t);
+      $('tab-play').classList.toggle('hidden', t!=='play');
+      $('tab-stats').classList.toggle('hidden', t!=='stats');
+      $('tab-history').classList.toggle('hidden', t!=='history');
+      if(t==='stats') renderStats();
+      if(t==='history') renderHistory();
+    }
+    $('tabs').addEventListener('click', function(e){
+      var b=e.target.closest('button[data-tab]'); if(!b) return;
+      switchTab(b.dataset.tab);
+    });
+    $('goto-history').addEventListener('click', function(){ switchTab('history'); });
+
+    /* ================= 記録タブ ================= */
+    var condOpen=false;
+    var shopChipsExpanded=false;
+    var oppChipsExpanded=false;
+    var playError='';
+    var recentDetailed=false;
+    var prevScore=null, popArmed=false;
+
+    function scoreboardValues(){
+      var ms=sortedMatches(), tk=todayKey();
+      var today=wlOf(ms.filter(function(m){ return dayKey(m.ts)===tk; }));
+      var c=state.cond;
+      var vsName = c.oppUnknown ? UNKNOWN : (c.oppName.trim() || UNKNOWN);
+      var vs=wlOf(ms.filter(function(m){
+        return dispName(m)===vsName && m.oppUnknown===c.oppUnknown && m.oppChar===c.oppChar;
+      }));
+      var streak=0, streakKind='none';
+      if(ms.length){
+        var first=ms[ms.length-1];
+        streakKind=first.result;
+        for(var i=ms.length-1;i>=0;i--){ if(ms[i].result===first.result) streak++; else break; }
+      }
+      return {today:today, vs:vs, vsName:vsName, streak:streak, streakKind:streakKind, total:ms.length};
+    }
+    function renderScoreboard(){
+      var v=scoreboardValues();
+      function setPop(el, increased){
+        if(popArmed && increased){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+      }
+      var wEl=$('sb-w'), lEl=$('sb-l');
+      wEl.textContent=v.today.w; lEl.textContent=v.today.l;
+      if(prevScore){ setPop(wEl, v.today.w>prevScore.today.w); setPop(lEl, v.today.l>prevScore.today.l); }
+      var st=$('sb-streak');
+      if(v.streakKind==='win' && v.streak>=2){
+        st.classList.remove('hidden');
+        var sn=$('sb-streak-num'); sn.textContent=v.streak;
+        if(prevScore) setPop(sn, v.streak>prevScore.streak);
+      } else st.classList.add('hidden');
+      $('sb-none').classList.toggle('hidden', v.total!==0);
+      var c=state.cond;
+      $('sb-vs').innerHTML='今の相手（'+esc(v.vsName)+'・'+esc(c.oppChar || '')+'）との通算：'+
+        '<span id="sb-vs-w">'+v.vs.w+'</span>勝<span id="sb-vs-l">'+v.vs.l+'</span>敗';
+      if(prevScore && popArmed){
+        var vw=$('sb-vs-w'), vl=$('sb-vs-l');
+        if(vw) setPop(vw, v.vs.w>prevScore.vs.w);
+        if(vl) setPop(vl, v.vs.l>prevScore.vs.l);
+      }
+      prevScore=v; popArmed=false;
+    }
+
+    function renderOppArea(){
+      var c=state.cond;
+      var input=$('opp-name');
+      if(document.activeElement!==input) input.value = c.oppUnknown ? UNKNOWN : c.oppName;
+      input.disabled = c.oppUnknown;
+      var ub=$('opp-unknown');
+      ub.classList.toggle('on', c.oppUnknown);
+      ub.setAttribute('aria-pressed', c.oppUnknown ? 'true' : 'false');
+      /* 名前変更ボタン */
+      var trimmed=c.oppName.trim();
+      var past=pastOpponents();
+      var matched = !c.oppUnknown && trimmed ? past.filter(function(p){ return p.name===trimmed; })[0] : null;
+      var rw=$('opp-rename-wrap');
+      if(matched){
+        var cnt=state.matches.filter(function(m){ return !m.oppUnknown && m.oppName===trimmed; }).length;
+        rw.classList.remove('hidden');
+        $('opp-rename-btn').textContent='「'+trimmed+'」の名前を変更（過去の記録 '+cnt+' 件すべて）';
+      } else rw.classList.add('hidden');
+      /* 過去の相手チップ */
+      var wrap=$('opp-chips-wrap');
+      if(past.length){
+        wrap.classList.remove('hidden');
+        var chips=$('opp-chips'); chips.innerHTML='';
+        var show = oppChipsExpanded ? past : past.slice(0,6);
+        show.forEach(function(p){
+          var b=document.createElement('button');
+          b.type='button';
+          var active=!c.oppUnknown && c.oppName.trim()===p.name;
+          b.className='pill'+(active?' on':'');
+          b.innerHTML=esc(p.name)+'<span class="sub">（'+esc(p.char)+'）</span>';
+          b.setAttribute('aria-pressed', active?'true':'false');
+          b.addEventListener('click', function(){
+            state.cond.oppUnknown=false; state.cond.oppName=p.name; state.cond.oppChar=p.char;
+            playError=''; save(); renderPlay();
+          });
+          chips.appendChild(b);
+        });
+        var tg=$('opp-chips-toggle');
+        if(past.length>=7){
+          tg.classList.remove('hidden');
+          tg.textContent = oppChipsExpanded ? '閉じる' : 'すべて表示（'+past.length+'人）';
+          tg.setAttribute('aria-expanded', oppChipsExpanded?'true':'false');
+        } else tg.classList.add('hidden');
+      } else wrap.classList.add('hidden');
+      buildCharGrid($('opp-char-grid'), CHARS, c.oppChar, {onPick:function(ch){
+        state.cond.oppChar=ch; save(); renderScoreboard(); renderOppAreaPaintOnly();
+      }});
+    }
+    function renderOppAreaPaintOnly(){
+      buildCharGrid($('opp-char-grid'), CHARS, state.cond.oppChar, {onPick:function(ch){
+        state.cond.oppChar=ch; save(); renderScoreboard(); renderOppAreaPaintOnly();
+      }});
+    }
+    $('opp-chips-toggle').addEventListener('click', function(){ oppChipsExpanded=!oppChipsExpanded; renderOppArea(); });
+    $('opp-name').addEventListener('input', function(){
+      state.cond.oppName=this.value; save(); renderScoreboard(); renderOppArea();
+    });
+    $('opp-name').addEventListener('blur', function(){
+      if(state.cond.oppUnknown) return;
+      var name=state.cond.oppName.trim(); if(!name) return;
+      var ch=lastUsedChar(name);
+      if(ch){ state.cond.oppChar=ch; save(); renderScoreboard(); renderOppAreaPaintOnly(); }
+    });
+    $('opp-unknown').addEventListener('click', function(){
+      state.cond.oppUnknown=!state.cond.oppUnknown; save(); renderScoreboard(); renderOppArea();
+      if(!state.cond.oppUnknown) $('opp-name').value=state.cond.oppName;
+    });
+
+    function renderCond(){
+      var c=state.cond;
+      $('cond-summary').textContent=(c.shop.trim() || '店舗未設定')+'／'+c.format+'／'+(c.myChar || '');
+      $('cond-chev').textContent = condOpen ? '閉じる ▲' : '開く ▼';
+      $('cond-toggle').setAttribute('aria-expanded', condOpen?'true':'false');
+      $('cond-panel').classList.toggle('hidden', !condOpen);
+      var si=$('cond-shop');
+      if(document.activeElement!==si) si.value=c.shop;
+      buildStoreChips($('shop-chips'), storeCandidates(), c.shop, function(s){
+        state.cond.shop=s; save(); renderCond();
+      }, shopChipsExpanded, function(){ shopChipsExpanded=!shopChipsExpanded; renderCond(); });
+      var trimmed=c.shop.trim();
+      var known=knownStoresFromMatches();
+      var sw=$('shop-rename-wrap');
+      if(trimmed && known.indexOf(trimmed)>=0){
+        var cnt=state.matches.filter(function(m){ return m.shop===trimmed; }).length;
+        var inFav = state.profile.homes.indexOf(trimmed)>=0;
+        sw.classList.remove('hidden');
+        $('shop-rename-btn').textContent='「'+trimmed+'」の名前を変更（過去の記録 '+cnt+' 件'+(inFav?'＋よく行くゲーセンの登録名':'')+'すべて）';
+      } else sw.classList.add('hidden');
+      var fc=$('cond-format'); fc.innerHTML='';
+      FORMATS.forEach(function(f){
+        var b=document.createElement('button');
+        b.type='button'; b.className='chipbtn'+(c.format===f?' on':''); b.textContent=f;
+        b.setAttribute('aria-checked', c.format===f?'true':'false');
+        b.addEventListener('click', function(){ state.cond.format=f; save(); renderCond(); });
+        fc.appendChild(b);
+      });
+      buildCharGrid($('my-char-grid'), myCharOptions(), c.myChar, {onPick:function(ch){
+        state.cond.myChar=ch; save(); renderCond();
+      }});
+    }
+    $('cond-toggle').addEventListener('click', function(){ condOpen=!condOpen; renderCond(); });
+    $('cond-shop').addEventListener('input', function(){
+      state.cond.shop=this.value; save(); renderCond();
+    });
+    function renderPlayError(){
+      var e=$('play-error');
+      if(playError){ e.textContent=playError; e.classList.remove('hidden'); }
+      else e.classList.add('hidden');
+    }
+    function renderPlay(){
+      renderScoreboard();
+      renderOppArea();
+      renderCond();
+      renderPlayError();
+      renderRecent();
+    }
+    function record(result){
+      var c=state.cond;
+      if(!c.shop.trim()){
+        condOpen=true; playError='店舗を入力してください（候補からも選べます）';
+        renderCond(); renderPlayError();
+        return;
+      }
+      playError='';
+      var m={ id:uid(), ts:Date.now(), shop:c.shop.trim(), format:c.format || 'ガチ',
+        myChar:c.myChar || '', oppName: c.oppUnknown ? UNKNOWN : (c.oppName.trim() || UNKNOWN),
+        oppUnknown: !!c.oppUnknown, oppChar:c.oppChar || '', result:result, memo:'' };
+      state.matches.push(m); save();
+      popArmed=true;
+      renderPlay(); renderDM();
+    }
+    $('btn-win').addEventListener('click', function(){ record('win'); });
+    $('btn-lose').addEventListener('click', function(){ record('lose'); });
+
+    /* ================= 試合行（スワイプ削除・インライン編集） ================= */
+    var editingId=null, editDraft=null, editDelAsk=false;
+    var delConfirmId=null;
+    var openSwipeId=null, lastSwipeEnd=0;
+
+    function findMatch(id){
+      for(var i=0;i<state.matches.length;i++) if(state.matches[i].id===id) return state.matches[i];
+      return null;
+    }
+    function closeSwipeTransforms(){
+      var rows=document.querySelectorAll('.mrow');
+      for(var i=0;i<rows.length;i++) rows[i].style.transform='';
+    }
+    function closeSwipes(){ openSwipeId=null; closeSwipeTransforms(); }
+    window.addEventListener('scroll', function(){ if(openSwipeId!==null) closeSwipes(); }, {capture:true, passive:true});
+    document.addEventListener('pointerdown', function(e){
+      if(openSwipeId===null) return;
+      var wrap=e.target.closest ? e.target.closest('[data-swipe-wrap]') : null;
+      if(!wrap || wrap.dataset.swipeWrap!==String(openSwipeId)) closeSwipes();
+    });
+
+    function buildMatchRow(m, opts){
+      var wrap=document.createElement('div');
+      wrap.className='mrow-wrap'; wrap.dataset.swipeWrap=m.id;
+      var clip=document.createElement('div'); clip.className='mrow-clip';
+      var del=document.createElement('div'); del.className='swipe-del';
+      var delBtn=document.createElement('button');
+      delBtn.type='button'; delBtn.textContent='削除';
+      delBtn.setAttribute('aria-label', dispName(m)+'戦の記録を削除');
+      delBtn.addEventListener('click', function(){
+        closeSwipes();
+        if(m.memo && m.memo.trim()){ delConfirmId=m.id; renderLists(); }
+        else doDelete(m.id);
+      });
+      del.appendChild(delBtn); clip.appendChild(del);
+
+      var row=document.createElement('div'); row.className='mrow';
+      if(openSwipeId===m.id) row.style.transform='translateX(-'+SWIPE_W+'px)';
+      var tmHtml = isTodayTs(m.ts)
+        ? '<span>'+esc(timeHM(m.ts))+'</span>'
+        : '<span class="d2"><span>'+esc(fmtDate(m.ts))+'</span><span>'+esc(timeHM(m.ts))+'</span></span>';
+      var mainHtml =
+        '<div class="mrow-top"><span class="tm">'+tmHtml+'</span>' +
+        '<span class="who"><span class="nm">'+esc(dispName(m))+'</span><span class="ch">（'+esc(ABBR[m.oppChar]||m.oppChar||'')+'）</span>' +
+        (m.memo && m.memo.trim() ? memoIcon() : '') + '</span></div>';
+      if(opts.detailed){
+        mainHtml += '<span class="mrow-sub">自分：'+esc(ABBR[m.myChar]||m.myChar||'')+' ・ '+esc(m.shop||'')+' ・ '+esc(m.format||'')+'</span>';
+        if(m.memo && m.memo.trim()) mainHtml += '<span class="mrow-sub">メモ：'+esc(m.memo)+'</span>';
+      }
+      if(opts.dup) mainHtml += '<span class="dupmark">⚠ 重複の可能性（同じ相手・同じ勝敗が1分以内に記録されています）</span>';
+      var main=document.createElement('div'); main.className='mrow-main'; main.innerHTML=mainHtml;
+      row.appendChild(main);
+      var side=document.createElement('div'); side.className='mrow-side';
+      side.innerHTML='<span class="reschip '+(m.result==='win'?'win':'lose')+'">'+(m.result==='win'?'勝ち':'負け')+'</span>';
+      var eb=document.createElement('button');
+      eb.type='button'; eb.className='editbtn'; eb.textContent='編集';
+      eb.setAttribute('aria-label', dispName(m)+'戦の記録を編集');
+      eb.addEventListener('click', function(){
+        if(Date.now()-lastSwipeEnd<350) return;
+        closeSwipes();
+        if(editingId===m.id){ editingId=null; editDraft=null; }
+        else{
+          editingId=m.id; editDelAsk=false;
+          editDraft={ oppName: m.oppUnknown ? '' : dispName(m), oppUnknown: !!m.oppUnknown,
+            oppChar: m.oppChar, result: m.result, memo: m.memo || '' };
+        }
+        renderLists();
+      });
+      side.appendChild(eb); row.appendChild(side);
+      clip.appendChild(row); wrap.appendChild(clip);
+      attachSwipe(row, m);
+
+      if(editingId===m.id && editDraft) wrap.appendChild(buildEditor(m));
+      if(delConfirmId===m.id){
+        var dc=document.createElement('div'); dc.className='delconfirm';
+        dc.innerHTML='<p style="margin:0;font-size:14px;font-weight:700;">メモが記入されていますが、この記録を削除しますか？</p>'+
+          (m.memo && m.memo.trim() ? '<p class="mrow-sub">メモ：'+esc(m.memo)+'</p>' : '');
+        var br=document.createElement('div'); br.className='btnrow'; br.style.display='flex'; br.style.gap='8px'; br.style.marginTop='8px';
+        var d1=document.createElement('button');
+        d1.type='button'; d1.className='savebtn grow'; d1.style.minHeight='44px'; d1.style.fontSize='14px'; d1.style.borderRadius='8px';
+        d1.textContent='削除する';
+        d1.addEventListener('click', function(){ delConfirmId=null; doDelete(m.id); });
+        var d2=document.createElement('button');
+        d2.type='button'; d2.className='btn grow'; d2.style.fontWeight='900'; d2.textContent='やめる';
+        d2.addEventListener('click', function(){ delConfirmId=null; renderLists(); });
+        br.appendChild(d1); br.appendChild(d2); dc.appendChild(br);
+        wrap.appendChild(dc);
+      }
+      return wrap;
+    }
+
+    function buildEditor(m){
+      var ed=document.createElement('div'); ed.className='editor';
+      var d=editDraft;
+      /* 相手プレイヤー */
+      var g1=document.createElement('div');
+      g1.innerHTML='<label class="fl2">相手プレイヤー</label>';
+      var rf=document.createElement('div'); rf.className='rowflex';
+      var inp=document.createElement('input');
+      inp.type='text'; inp.className='big-input grow'; inp.placeholder='相手の名前'; inp.autocomplete='off';
+      inp.value = d.oppUnknown ? UNKNOWN : d.oppName;
+      inp.disabled = d.oppUnknown;
+      inp.addEventListener('input', function(){ d.oppName=this.value; });
+      var ub=document.createElement('button');
+      ub.type='button'; ub.className='unknownbtn'+(d.oppUnknown?' on':''); ub.textContent='不明';
+      ub.setAttribute('aria-pressed', d.oppUnknown?'true':'false');
+      ub.addEventListener('click', function(){
+        d.oppUnknown=!d.oppUnknown;
+        ub.classList.toggle('on', d.oppUnknown);
+        ub.setAttribute('aria-pressed', d.oppUnknown?'true':'false');
+        inp.disabled=d.oppUnknown;
+        inp.value = d.oppUnknown ? UNKNOWN : d.oppName;
+      });
+      rf.appendChild(inp); rf.appendChild(ub); g1.appendChild(rf); ed.appendChild(g1);
+      /* 相手のキャラ */
+      var g2=document.createElement('div');
+      g2.innerHTML='<span class="fl2">相手のキャラ</span>';
+      var grid=document.createElement('div');
+      function paintEditGrid(){
+        buildCharGrid(grid, CHARS, d.oppChar, {onPick:function(ch){ d.oppChar=ch; paintEditGrid(); }});
+      }
+      paintEditGrid();
+      g2.appendChild(grid); ed.appendChild(g2);
+      /* 勝敗 */
+      var g3=document.createElement('div');
+      g3.innerHTML='<span class="fl2">勝敗</span>';
+      var seg=document.createElement('div'); seg.className='wlseg';
+      var bw=document.createElement('button'); bw.type='button'; bw.textContent='勝ち';
+      var bl=document.createElement('button'); bl.type='button'; bl.textContent='負け';
+      function paintSeg(){
+        bw.className = d.result==='win' ? 'on-w' : '';
+        bl.className = d.result==='lose' ? 'on-l' : '';
+      }
+      bw.addEventListener('click', function(){ d.result='win'; paintSeg(); });
+      bl.addEventListener('click', function(){ d.result='lose'; paintSeg(); });
+      paintSeg();
+      seg.appendChild(bw); seg.appendChild(bl); g3.appendChild(seg); ed.appendChild(g3);
+      /* メモ */
+      var g4=document.createElement('div');
+      g4.innerHTML='<label class="fl2">メモ</label>';
+      var ta=document.createElement('textarea');
+      ta.rows=2; ta.placeholder='この試合のメモ（任意）'; ta.style.fontSize='16px'; ta.style.padding='12px 16px';
+      ta.value=d.memo;
+      ta.addEventListener('input', function(){ d.memo=this.value; });
+      g4.appendChild(ta); ed.appendChild(g4);
+      /* 保存／キャンセル */
+      var br=document.createElement('div'); br.className='btnrow';
+      var sv=document.createElement('button');
+      sv.type='button'; sv.className='savebtn grow'; sv.textContent='保存する';
+      sv.addEventListener('click', function(){
+        m.oppUnknown = !!d.oppUnknown;
+        m.oppName = d.oppUnknown ? UNKNOWN : (d.oppName.trim() || UNKNOWN);
+        m.oppChar = d.oppChar;
+        m.result = d.result;
+        m.memo = d.memo.trim();
+        editingId=null; editDraft=null; save(); renderAll();
+      });
+      var cc=document.createElement('button');
+      cc.type='button'; cc.className='btn grow'; cc.style.fontWeight='900'; cc.textContent='キャンセル';
+      cc.addEventListener('click', function(){ editingId=null; editDraft=null; renderLists(); });
+      br.appendChild(sv); br.appendChild(cc); ed.appendChild(br);
+      /* 削除 */
+      var g5=document.createElement('div');
+      if(editDelAsk){
+        var ask=document.createElement('div'); ask.className='delask';
+        ask.innerHTML='<p style="margin:0;font-size:14px;font-weight:700;">この記録を削除しますか？</p>';
+        var br2=document.createElement('div'); br2.className='btnrow'; br2.style.marginTop='8px';
+        var dd=document.createElement('button');
+        dd.type='button'; dd.className='savebtn grow'; dd.style.minHeight='44px'; dd.style.fontSize='14px'; dd.style.borderRadius='8px';
+        dd.textContent='削除する';
+        dd.addEventListener('click', function(){ editingId=null; editDraft=null; doDelete(m.id); });
+        var yy=document.createElement('button');
+        yy.type='button'; yy.className='btn grow'; yy.style.fontWeight='900'; yy.textContent='やめる';
+        yy.addEventListener('click', function(){ editDelAsk=false; renderLists(); });
+        br2.appendChild(dd); br2.appendChild(yy); ask.appendChild(br2);
+        g5.appendChild(ask);
+      } else {
+        var db=document.createElement('button');
+        db.type='button'; db.className='delbtn'; db.textContent='この記録を削除';
+        db.addEventListener('click', function(){ editDelAsk=true; renderLists(); });
+        g5.appendChild(db);
+      }
+      ed.appendChild(g5);
+      return ed;
+    }
+
+    function attachSwipe(row, m){
+      var startX=0, startY=0, base=0, horiz=null, dragging=false, off=0;
+      row.addEventListener('pointerdown', function(e){
+        if(e.target.closest('button') || editingId===m.id) return;
+        startX=e.clientX; startY=e.clientY;
+        base = (openSwipeId===m.id) ? -SWIPE_W : 0;
+        horiz=null; dragging=true; off=base;
+      });
+      row.addEventListener('pointermove', function(e){
+        if(!dragging) return;
+        var dx=e.clientX-startX, dy=e.clientY-startY;
+        if(horiz===null){
+          if(Math.abs(dx)<6 && Math.abs(dy)<6) return;
+          horiz = Math.abs(dx)>Math.abs(dy);
+          if(!horiz){ dragging=false; return; }
+        }
+        off=Math.max(-SWIPE_W, Math.min(0, base+dx));
+        row.style.transition='none';
+        row.style.transform='translateX('+off+'px)';
+      });
+      function end(){
+        if(!dragging) return;
+        dragging=false; lastSwipeEnd=Date.now();
+        row.style.transition='';
+        if(off<=-SWIPE_W/2){ openSwipeId=m.id; row.style.transform='translateX(-'+SWIPE_W+'px)'; }
+        else { if(openSwipeId===m.id) openSwipeId=null; row.style.transform=''; }
+      }
+      row.addEventListener('pointerup', end);
+      row.addEventListener('pointercancel', end);
+    }
+
+    function doDelete(id){
+      state.matches=state.matches.filter(function(m){ return m.id!==id; });
+      if(editingId===id){ editingId=null; editDraft=null; }
+      if(delConfirmId===id) delConfirmId=null;
+      save(); renderAll();
+    }
+
+    function renderLists(){
+      renderRecent();
+      if(currentTab==='history') renderHistoryListOnly();
+    }
+
+    /* ================= 直近の対戦（記録タブ） ================= */
+    function renderRecent(){
+      var area=$('recent-area'); area.innerHTML='';
+      var ms=nfMatches();
+      if(!ms.length){
+        area.innerHTML='<p class="emptybox">まだ記録がありません。</p>';
+        return;
+      }
+      var tr=document.createElement('div'); tr.className='detailrow';
+      var tb=document.createElement('button');
+      tb.type='button'; tb.className='smallbtn';
+      tb.textContent = recentDetailed ? '簡易表示に戻す' : '詳細表示';
+      tb.setAttribute('aria-pressed', recentDetailed?'true':'false');
+      tb.addEventListener('click', function(){ recentDetailed=!recentDetailed; renderRecent(); });
+      tr.appendChild(tb); area.appendChild(tr);
+      var dup=computeDupIds();
+      var ol=document.createElement('ol'); ol.className='mlist';
+      ms.slice(0,10).forEach(function(m){
+        ol.appendChild(buildMatchRow(m, {detailed:recentDetailed, dup:!!dup[m.id]}));
+      });
+      area.appendChild(ol);
+    }
+
+    /* ================= 全履歴タブ ================= */
+    var histFilter={from:'', to:'', opp:'', shop:'', myChar:'', oppChar:'', result:'', memo:'', memoOnly:false};
+    var histFilterOpen=false, histDetailed=false;
+    var histShownDays={}; /* 日別グループごとの表示件数（試作と同じく50件ずつ） */
+    var openDays={};
+
+    function histActiveCount(){
+      var f=histFilter, n=0;
+      [f.from, f.to, f.opp, f.myChar, f.oppChar, f.shop, f.result, f.memo.trim(), f.memoOnly?'1':''].forEach(function(v){ if(v!=='') n++; });
+      return n;
+    }
+    function filteredHistory(){
+      var f=histFilter;
+      return nfMatches().filter(function(m){
+        var dk=dayKey(m.ts);
+        if(f.from && dk<f.from) return false;
+        if(f.to && dk>f.to) return false;
+        if(f.opp && dispName(m)!==f.opp) return false;
+        if(f.shop && m.shop!==f.shop) return false;
+        if(f.myChar && m.myChar!==f.myChar) return false;
+        if(f.oppChar && m.oppChar!==f.oppChar) return false;
+        if(f.result && m.result!==f.result) return false;
+        if(f.memoOnly && !(m.memo && m.memo.trim())) return false;
+        if(f.memo.trim() && (!m.memo || m.memo.indexOf(f.memo.trim())<0)) return false;
+        return true;
+      });
+    }
+    $('hist-toggle').addEventListener('click', function(){
+      histFilterOpen=!histFilterOpen;
+      $('hist-panel').classList.toggle('hidden', !histFilterOpen);
+      $('hist-chev').textContent = histFilterOpen ? '閉じる ▲' : '開く ▼';
+      $('hist-toggle').setAttribute('aria-expanded', histFilterOpen?'true':'false');
+    });
+    function paintHistControls(){
+      var f=histFilter;
+      $('f-from').value=f.from; $('f-to').value=f.to;
+      $('f-from').max=f.to || ''; $('f-to').min=f.from || '';
+      var oppSel=$('f-opp');
+      var names=[], seen={};
+      nfMatches().forEach(function(m){ var n=dispName(m); if(!seen[n]){ seen[n]=1; names.push(n); } });
+      oppSel.innerHTML='<option value="">指定なし</option>'+names.map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join('');
+      oppSel.value=f.opp;
+      var shopSel=$('f-shop');
+      var shops=[], sseen={};
+      nfMatches().forEach(function(m){ if(m.shop && !sseen[m.shop]){ sseen[m.shop]=1; shops.push(m.shop); } });
+      shopSel.innerHTML='<option value="">指定なし</option>'+shops.map(function(s){ return '<option value="'+esc(s)+'">'+esc(s)+'</option>'; }).join('');
+      shopSel.value=f.shop;
+      buildFilterGrid($('f-mychar'), CHARS, f.myChar, '全キャラ', function(v){ histFilter.myChar=v; renderHistory(); });
+      buildFilterGrid($('f-oppchar'), CHARS, f.oppChar, '全キャラ', function(v){ histFilter.oppChar=v; renderHistory(); });
+      var rs=$('f-result').querySelectorAll('button');
+      for(var i=0;i<rs.length;i++) rs[i].classList.toggle('on', rs[i].dataset.r===f.result);
+      var mo=$('f-memoonly');
+      mo.classList.toggle('on', f.memoOnly);
+      mo.setAttribute('aria-pressed', f.memoOnly?'true':'false');
+      $('f-reset').disabled = histActiveCount()===0;
+      $('hist-summary').textContent = histActiveCount()>0 ? histActiveCount()+'件の条件で絞り込み中' : '条件なし（全件表示）';
+    }
+    $('f-from').addEventListener('change', function(){ histFilter.from=this.value; renderHistory(); });
+    $('f-to').addEventListener('change', function(){ histFilter.to=this.value; renderHistory(); });
+    $('f-opp').addEventListener('change', function(){ histFilter.opp=this.value; renderHistory(); });
+    $('f-shop').addEventListener('change', function(){ histFilter.shop=this.value; renderHistory(); });
+    $('f-result').addEventListener('click', function(e){
+      var b=e.target.closest('button[data-r]'); if(!b) return;
+      histFilter.result=b.dataset.r; renderHistory();
+    });
+    $('f-memo').addEventListener('input', function(){ histFilter.memo=this.value; renderHistoryListOnly(); paintHistSummaryOnly(); });
+    $('f-memoonly').addEventListener('click', function(){ histFilter.memoOnly=!histFilter.memoOnly; renderHistory(); });
+    $('f-reset').addEventListener('click', function(){
+      histFilter={from:'', to:'', opp:'', shop:'', myChar:'', oppChar:'', result:'', memo:'', memoOnly:false};
+      $('f-memo').value='';
+      renderHistory();
+    });
+    function paintHistSummaryOnly(){
+      var n=histActiveCount();
+      $('hist-summary').textContent = n>0 ? n+'件の条件で絞り込み中' : '条件なし（全件表示）';
+      $('f-reset').disabled = n===0;
+      var mo=$('f-memoonly');
+      var list=filteredHistory();
+      $('f-count').textContent = n>0 ? list.length+' 件ヒット（全 '+state.matches.length+' 件中）' : '全 '+state.matches.length+' 件';
+    }
+    function renderHistory(){
+      paintHistControls();
+      renderHistoryListOnly();
+    }
+    function renderHistoryListOnly(){
+      paintHistSummaryOnly();
+      var list=filteredHistory();
+      var area=$('history-area'); area.innerHTML='';
+      if(!list.length){
+        area.innerHTML='<p class="emptybox">条件に合う記録がありません。</p>';
+        return;
+      }
+      var tr=document.createElement('div'); tr.className='detailrow';
+      var tb=document.createElement('button');
+      tb.type='button'; tb.className='smallbtn';
+      tb.textContent = histDetailed ? '簡易表示に戻す' : '詳細表示';
+      tb.setAttribute('aria-pressed', histDetailed?'true':'false');
+      tb.addEventListener('click', function(){ histDetailed=!histDetailed; renderHistoryListOnly(); });
+      tr.appendChild(tb); area.appendChild(tr);
+      var dup=computeDupIds();
+      var groups=[], gmap={};
+      list.forEach(function(m){
+        var k=dayKey(m.ts);
+        if(!gmap[k]){ gmap[k]={key:k, ts:m.ts, list:[]}; groups.push(gmap[k]); }
+        gmap[k].list.push(m);
+      });
+      groups.forEach(function(g){
+        var sec=document.createElement('section'); sec.className='daygroup';
+        var wl=wlOf(g.list);
+        var head=document.createElement('button');
+        head.type='button'; head.className='dayhead';
+        head.setAttribute('aria-expanded', openDays[g.key]?'true':'false');
+        head.innerHTML='<span><span class="dl">'+esc(fmtDate(g.ts))+'</span><span class="cnt">'+g.list.length+'試合（'+wl.w+'勝'+wl.l+'敗）</span></span>'+
+          '<span class="chev">'+(openDays[g.key]?'閉じる ▲':'開く ▼')+'</span>';
+        head.addEventListener('click', function(){ openDays[g.key]=!openDays[g.key]; renderHistoryListOnly(); });
+        sec.appendChild(head);
+        if(openDays[g.key]){
+          var body=document.createElement('div'); body.className='daybody';
+          var shownN = histShownDays[g.key] || 50;
+          var ol=document.createElement('ol'); ol.className='mlist';
+          g.list.slice(0, shownN).forEach(function(m){ ol.appendChild(buildMatchRow(m, {detailed:histDetailed, dup:!!dup[m.id]})); });
+          body.appendChild(ol);
+          if(g.list.length>shownN){
+            var mb=document.createElement('button');
+            mb.type='button'; mb.className='morebtn';
+            mb.textContent='もっと見る（残り '+(g.list.length-shownN)+' 件）';
+            mb.addEventListener('click', function(){ histShownDays[g.key]=shownN+50; renderHistoryListOnly(); });
+            body.appendChild(mb);
+          }
+          sec.appendChild(body);
+        }
+        area.appendChild(sec);
+      });
+    }
+
+    /* ================= 集計タブ ================= */
+    var statsFilter='';
+    var myCharSort='char', oppCharSort='char', playerSort='date';
+    var playerExpanded=false;
+    var openStatKeys={};
+    var chartMode='daily', chartRange='all', chartSelectedKey=null;
+    var calCursor=null, calSelectedDay=null;
+
+    function aggregateBy(listNF, keyOf, labelOf){
+      var map={}, rows=[];
+      listNF.forEach(function(m){
+        var k=keyOf(m);
+        if(!map[k]){ map[k]={key:k, label:labelOf(m), wins:0, losses:0, lastTs:m.ts, recent:[]}; rows.push(map[k]); }
+        var r=map[k];
+        if(m.result==='win') r.wins++; else r.losses++;
+        if(r.recent.length<10) r.recent.push(m.result);
+      });
+      return rows;
+    }
+    function subAgg(listNF, keyOf, labelOf){
+      var map={}, rows=[];
+      listNF.forEach(function(m){
+        var k=keyOf(m);
+        if(!map[k]){ map[k]={key:k, label:labelOf(m), wins:0, losses:0, lastTs:m.ts}; rows.push(map[k]); }
+        var r=map[k];
+        if(m.result==='win') r.wins++; else r.losses++;
+      });
+      rows.sort(function(a,b){
+        return (b.wins+b.losses)-(a.wins+a.losses) || b.lastTs-a.lastTs;
+      });
+      return rows;
+    }
+    function dailyAgg(listNF){
+      var map={}, rows=[];
+      listNF.forEach(function(m){
+        var k=dayKey(m.ts);
+        if(!map[k]){ map[k]={key:k, label:fmtDate(m.ts), wins:0, losses:0}; rows.push(map[k]); }
+        if(m.result==='win') map[k].wins++; else map[k].losses++;
+      });
+      return rows;
+    }
+    function sortAggRows(rows, mode){
+      var copy=rows.slice();
+      function rateD(a,b){ return winRateOf(b.wins,b.losses)-winRateOf(a.wins,a.losses); }
+      function cntD(a,b){ return (b.wins+b.losses)-(a.wins+a.losses); }
+      function charI(a,b){ return CHARS.indexOf(a.key)-CHARS.indexOf(b.key); }
+      if(mode==='char') copy.sort(charI);
+      else if(mode==='winRate' || mode==='winRateDesc') copy.sort(function(a,b){ return rateD(a,b) || cntD(a,b) || charI(a,b); });
+      else if(mode==='winRateAsc') copy.sort(function(a,b){ return -rateD(a,b) || cntD(a,b) || charI(a,b); });
+      else if(mode==='count') copy.sort(function(a,b){ return cntD(a,b) || rateD(a,b) || charI(a,b); });
+      return copy;
+    }
+    function formatCharUsage(counts){
+      var entries=[];
+      for(var k in counts) entries.push({c:k, n:counts[k]});
+      entries.sort(function(a,b){ return b.n-a.n; });
+      var ab=entries.map(function(e){ return ABBR[e.c]||e.c; });
+      if(ab.length>3) return ab.slice(0,3).concat(['etc']).join('・');
+      return ab.join('・');
+    }
+    function recentMarksHtml(recent){
+      if(!recent.length) return '';
+      var marks=recent.map(function(r){
+        return '<span class="'+(r==='win'?'w':'l')+'">'+(r==='win'?'○':'×')+'</span>';
+      }).join('');
+      return '<span class="recent">直近の対戦（新しい順）：<span class="marks">'+marks+'</span></span>';
+    }
+    function aggTableHtml(rows, emptyText){
+      if(!rows.length) return '<p class="emptybox">'+esc(emptyText)+'</p>';
+      var h='<ol class="agglist">';
+      rows.forEach(function(r){
+        var t=r.wins+r.losses, pct=t? r.wins/t*100 : 0;
+        h+='<li><div class="aggrow"><div class="l1"><span class="nm">'+esc(r.label)+'</span>'+
+          '<span class="rt"><span class="cnt">'+r.wins+'勝'+r.losses+'敗（'+t+'戦）</span>'+
+          '<span class="rate">'+winRateText(r.wins, r.losses)+'</span></span></div>'+
+          '<div class="aggbar"><div style="width:'+pct+'%"></div></div></div></li>';
+      });
+      return h+'</ol>';
+    }
+    function subAggHtml(rows, prefix){
+      if(!rows.length) return '';
+      var h='<div class="subbox">';
+      rows.forEach(function(s){
+        var t=s.wins+s.losses;
+        var dk=prefix+'|'+s.key;
+        var open=!!openStatKeys['d:'+dk];
+        h+='<div class="subrow"><div class="l1" data-subdaily="'+esc(dk)+'" style="cursor:pointer;">'+
+          '<span class="nm">'+esc(s.label)+'</span>'+
+          '<span style="display:flex;flex:none;align-items:baseline;gap:8px;"><span class="rate">'+winRateText(s.wins, s.losses)+'</span>'+
+          '<span class="chev" style="font-size:12px;color:var(--ink2);">'+(open?'△':'▽')+'</span></span></div>'+
+          '<p class="meta"><span style="font-variant-numeric:tabular-nums;">'+s.wins+'勝'+s.losses+'敗（'+t+'戦）</span><span>最終対戦：'+esc(fmtDate(s.lastTs))+'</span></p>'+
+          '<div data-dailyhost="'+esc(dk)+'"></div></div>';
+      });
+      return h+'</div>';
+    }
+    function dailyAggHtml(rows){
+      if(!rows.length) return '';
+      var h='<div class="daybox">';
+      rows.forEach(function(d){
+        var t=d.wins+d.losses;
+        h+='<div class="dayrow"><span class="dl2">'+esc(d.label)+'</span>'+
+          '<span class="rt"><span class="cnt">'+d.wins+'勝'+d.losses+'敗（'+t+'戦）</span>'+
+          '<span class="rate">'+winRateText(d.wins, d.losses)+'</span></span></div>';
+      });
+      return h+'</div>';
+    }
+
+    function filteredStatsMatches(){
+      var list=nfMatches();
+      if(!statsFilter) return list;
+      return list.filter(function(m){ return m.myChar===statsFilter; });
+    }
+    function onStatsFilterChange(){
+      openStatKeys={};
+      chartSelectedKey=null; chartMode='daily'; chartRange='all';
+      calCursor=null; calSelectedDay=null;
+      renderStats();
+    }
+
+    function renderStats(){
+      var all=nfMatches();
+      var has=all.length>0;
+      $('st-empty').classList.toggle('hidden', has);
+      $('st-body').classList.toggle('hidden', !has);
+      if(!has) return;
+      /* 総合 */
+      var tw=0; all.forEach(function(m){ if(m.result==='win') tw++; });
+      var tl=all.length-tw;
+      var chrono=sortedMatches(), cur=0, maxStreak=0;
+      chrono.forEach(function(m){ if(m.result==='win'){ cur++; if(cur>maxStreak) maxStreak=cur; } else cur=0; });
+      $('st-total').innerHTML=
+        '<p class="lab">総合（全期間）</p>'+
+        '<p class="total-nums"><span class="w">'+tw+'</span><span class="dash">-</span><span class="l">'+tl+'</span></p>'+
+        '<p class="total-sub">全'+all.length+'戦 ・ 勝率 <span class="rate">'+winRateText(tw, tl)+'</span></p>'+
+        '<p class="total-streak">最大連勝記録：<span class="n">'+maxStreak+'連勝</span></p>';
+      /* 自分キャラ別（フィルタの影響を受けない） */
+      var byMine=sortAggRows(aggregateBy(all, function(m){ return m.myChar; }, function(m){ return m.myChar+'（'+(ABBR[m.myChar]||m.myChar)+'）'; }), myCharSort);
+      buildSortControl($('st-mychar-sort'), '並び替え', [
+        {v:'char', label:'キャラ順'}, {v:'winRate', label:'勝率順'}, {v:'count', label:'試合数順'}
+      ], myCharSort, function(v){ myCharSort=v; renderStats(); });
+      $('st-mychar').innerHTML=aggTableHtml(byMine, 'まだ記録がありません。');
+      /* 自キャラフィルタ */
+      var usedChars=CHARS.filter(function(c){ return all.some(function(m){ return m.myChar===c; }); });
+      buildFilterGrid($('st-filter'), usedChars, statsFilter, 'すべて', function(v){ statsFilter=v; onStatsFilterChange(); });
+      var fms=filteredStatsMatches();
+      $('st-filter-note').textContent = statsFilter
+        ? '「'+statsFilter+'」で戦った'+fms.length+'試合だけで、この先の項目を集計中です。'
+        : 'この先の項目は、自分の使用キャラで絞り込めます。';
+      /* 直近の勝率 */
+      function windowRow(label, n){
+        var slice=fms.slice(0,n);
+        var w=0; slice.forEach(function(m){ if(m.result==='win') w++; });
+        var l=slice.length-w;
+        var right = slice.length===0
+          ? '<span style="font-size:14px;color:var(--ink2);">まだ記録がありません</span>'
+          : '<span style="display:flex;flex:none;align-items:baseline;gap:12px;"><span style="font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums;">'+w+'勝'+l+'敗（'+slice.length+'戦）</span><span style="font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;">'+winRateText(w,l)+'</span></span>';
+        return '<div class="winrow"><span style="font-size:16px;font-weight:700;">'+label+'</span>'+right+'</div>';
+      }
+      $('st-recent').innerHTML='<div class="agglist">'+windowRow('直近10戦',10)+'<div style="border-top:1px solid var(--line);">'+windowRow('直近30戦',30)+'</div></div>';
+      renderChart(fms);
+      renderOppCharStats(fms);
+      renderOppStats(fms);
+      renderCalendar(fms);
+    }
+
+    function bindDailyToggles(container, dailyOf){
+      var heads=container.querySelectorAll('[data-subdaily]');
+      Array.prototype.forEach.call(heads, function(h){
+        h.addEventListener('click', function(){
+          var dk=h.dataset.subdaily;
+          if(openStatKeys['d:'+dk]) delete openStatKeys['d:'+dk]; else openStatKeys['d:'+dk]=1;
+          renderStats();
+        });
+        var dk=h.dataset.subdaily;
+        if(openStatKeys['d:'+dk]){
+          var host=container.querySelector('[data-dailyhost="'+dk+'"]');
+          if(host) host.innerHTML=dailyAggHtml(dailyOf(dk));
+        }
+      });
+    }
+
+    function renderOppCharStats(fms){
+      buildSortControl($('st-oppchar-sort'), '並び替え', [
+        {v:'char', label:'キャラ順'}, {v:'winRateDesc', label:'勝率降順'}, {v:'winRateAsc', label:'勝率昇順'}, {v:'count', label:'試合数順'}
+      ], oppCharSort, function(v){ oppCharSort=v; renderStats(); });
+      var rows=sortAggRows(aggregateBy(fms, function(m){ return m.oppChar; }, function(m){ return m.oppChar+'（'+(ABBR[m.oppChar]||m.oppChar)+'）'; }), oppCharSort);
+      var wrap=$('st-oppchar');
+      if(!rows.length){
+        wrap.innerHTML='<p class="emptybox">'+(statsFilter?'そのキャラで戦った記録がありません。':'まだ記録がありません。')+'</p>';
+        return;
+      }
+      var h='<ol class="agglist">';
+      rows.forEach(function(r){
+        var t=r.wins+r.losses, pct=t? r.wins/t*100 : 0;
+        var open=!!openStatKeys['oc:'+r.key];
+        h+='<li><div class="aggrow clickable" data-oc="'+esc(r.key)+'"><div class="l1"><span class="nm">'+esc(r.label)+'</span>'+
+          '<span class="rt"><span class="cnt">'+r.wins+'勝'+r.losses+'敗（'+t+'戦）</span>'+
+          '<span class="rate">'+winRateText(r.wins, r.losses)+'</span>'+
+          '<span class="chev">'+(open?'△':'▽')+'</span></span></div>'+
+          '<div class="aggbar"><div style="width:'+pct+'%"></div></div>'+
+          '<p class="meta">最終対戦：'+esc(fmtDate(r.lastTs))+'</p>'+
+          recentMarksHtml(r.recent)+'</div>'+
+          '<div data-ochost="'+esc(r.key)+'"></div></li>';
+      });
+      wrap.innerHTML=h+'</ol>';
+      Array.prototype.forEach.call(wrap.querySelectorAll('[data-oc]'), function(el){
+        el.addEventListener('click', function(){
+          var k=el.dataset.oc;
+          if(openStatKeys['oc:'+k]) delete openStatKeys['oc:'+k]; else openStatKeys['oc:'+k]=1;
+          renderStats();
+        });
+      });
+      rows.forEach(function(r){
+        if(!openStatKeys['oc:'+r.key]) return;
+        var host=wrap.querySelector('[data-ochost="'+r.key+'"]');
+        if(!host) return;
+        var subs=subAgg(fms.filter(function(m){ return m.oppChar===r.key; }), playerKeyOf, function(m){ return dispName(m); });
+        host.innerHTML=subAggHtml(subs, r.key);
+        bindDailyToggles(host, function(dk){
+          var pk=dk.slice(r.key.length+1);
+          return dailyAgg(fms.filter(function(m){ return m.oppChar===r.key && playerKeyOf(m)===pk; }));
+        });
+      });
+    }
+
+    function renderOppStats(fms){
+      buildSortControl($('st-opp-sort'), '並び替え', [
+        {v:'date', label:'対戦日順'}, {v:'winRateDesc', label:'勝率降順'}, {v:'winRateAsc', label:'勝率昇順'}, {v:'count', label:'試合数順'}
+      ], playerSort, function(v){ playerSort=v; renderStats(); });
+      var wrap=$('st-opp'), more=$('st-opp-more');
+      var map={}, rows=[];
+      fms.forEach(function(m){
+        var k=playerKeyOf(m);
+        if(!map[k]){
+          map[k]={key:k, name:dispName(m), wins:0, losses:0, lastChar:m.oppChar, charCounts:{}, lastTs:m.ts, recent:[]};
+          rows.push(map[k]);
+        }
+        var r=map[k];
+        r.charCounts[m.oppChar]=(r.charCounts[m.oppChar]||0)+1;
+        if(m.result==='win') r.wins++; else r.losses++;
+        if(r.recent.length<10) r.recent.push(m.result);
+      });
+      if(!rows.length){
+        wrap.innerHTML='<p class="emptybox">'+(statsFilter?'そのキャラで戦った記録がありません。':'まだ記録がありません。')+'</p>';
+        more.innerHTML=''; return;
+      }
+      rows.sort(function(a,b){
+        var ca=a.wins+a.losses, cb=b.wins+b.losses;
+        if(playerSort==='date') return b.lastTs-a.lastTs || cb-ca;
+        if(playerSort==='winRateDesc') return winRateOf(b.wins,b.losses)-winRateOf(a.wins,a.losses) || cb-ca || b.lastTs-a.lastTs;
+        if(playerSort==='winRateAsc') return winRateOf(a.wins,a.losses)-winRateOf(b.wins,b.losses) || cb-ca || b.lastTs-a.lastTs;
+        return cb-ca || winRateOf(b.wins,b.losses)-winRateOf(a.wins,a.losses) || b.lastTs-a.lastTs;
+      });
+      var PREVIEW=10;
+      var visible = playerExpanded ? rows : rows.slice(0, PREVIEW);
+      var h='<ol class="agglist">';
+      visible.forEach(function(r){
+        var t=r.wins+r.losses;
+        var charKeys=Object.keys(r.charCounts);
+        var expandable=charKeys.length>=2;
+        var onlyChar=expandable ? null : (charKeys[0] || '');
+        var dailyKey=r.key+'|'+onlyChar;
+        var open = expandable ? !!openStatKeys['op:'+r.key] : !!openStatKeys['d:'+dailyKey];
+        h+='<li><div class="aggrow clickable" data-op="'+esc(r.key)+'" data-expandable="'+(expandable?1:0)+'" data-dailykey="'+esc(dailyKey)+'">'+
+          '<div class="l1"><span class="nm">'+esc(r.name)+'（'+esc(formatCharUsage(r.charCounts))+'）</span>'+
+          '<span class="chev">'+(open?'△':'▽')+'</span></div>'+
+          '<p class="meta" style="margin-top:2px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;">'+
+          '<span style="font-size:14px;font-variant-numeric:tabular-nums;">'+r.wins+'勝'+r.losses+'敗（'+t+'戦）</span>'+
+          '<span style="font-size:16px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums;">'+winRateText(r.wins, r.losses)+'</span>'+
+          '<span>最終対戦：'+esc(fmtDate(r.lastTs))+'</span></p>'+
+          recentMarksHtml(r.recent)+'</div>'+
+          '<div data-ophost="'+esc(r.key)+'"></div></li>';
+      });
+      wrap.innerHTML=h+'</ol>';
+      more.innerHTML='';
+      if(rows.length>PREVIEW){
+        var mb=document.createElement('button');
+        mb.type='button'; mb.className='morebtn';
+        mb.textContent = playerExpanded ? '閉じる（10人だけ表示）' : 'すべて表示（全'+rows.length+'人）';
+        mb.setAttribute('aria-expanded', playerExpanded?'true':'false');
+        mb.addEventListener('click', function(){ playerExpanded=!playerExpanded; renderStats(); });
+        more.appendChild(mb);
+      }
+      Array.prototype.forEach.call(wrap.querySelectorAll('[data-op]'), function(el){
+        el.addEventListener('click', function(){
+          if(el.dataset.expandable==='1'){
+            var k='op:'+el.dataset.op;
+            if(openStatKeys[k]) delete openStatKeys[k]; else openStatKeys[k]=1;
+          } else {
+            var dk='d:'+el.dataset.dailykey;
+            if(openStatKeys[dk]) delete openStatKeys[dk]; else openStatKeys[dk]=1;
+          }
+          renderStats();
+        });
+      });
+      visible.forEach(function(r){
+        var host=wrap.querySelector('[data-ophost="'+r.key+'"]');
+        if(!host) return;
+        var charKeys=Object.keys(r.charCounts);
+        if(charKeys.length>=2 && openStatKeys['op:'+r.key]){
+          var subs=subAgg(fms.filter(function(m){ return playerKeyOf(m)===r.key; }),
+            function(m){ return m.oppChar; },
+            function(m){ return (ABBR[m.oppChar]||m.oppChar)+'（'+m.oppChar+'）'; });
+          host.innerHTML=subAggHtml(subs, r.key);
+          bindDailyToggles(host, function(dk){
+            var ck=dk.slice(r.key.length+1);
+            return dailyAgg(fms.filter(function(m){ return playerKeyOf(m)===r.key && m.oppChar===ck; }));
+          });
+        } else if(charKeys.length===1 && openStatKeys['d:'+r.key+'|'+charKeys[0]]){
+          host.innerHTML='<div style="padding:0 16px 12px;">'+dailyAggHtml(dailyAgg(fms.filter(function(m){ return playerKeyOf(m)===r.key; })))+'</div>';
+        }
+      });
+    }
+
+    /* ================= 勝率の推移グラフ ================= */
+    function filterTrendRange(listNF, range){
+      if(range==='all' || !listNF.length) return listNF;
+      var latest=new Date(listNF[0].ts);
+      var monthsBack = range==='3m' ? 3 : 1;
+      var tf=new Date(latest.getFullYear(), latest.getMonth()-monthsBack, 1);
+      var dim=new Date(tf.getFullYear(), tf.getMonth()+1, 0).getDate();
+      var cutoff=new Date(tf.getFullYear(), tf.getMonth(), Math.min(latest.getDate(), dim));
+      var ck=dayKey(cutoff.getTime());
+      return listNF.filter(function(m){ return dayKey(m.ts)>=ck; });
+    }
+    function buildTrendDays(listNF){
+      var chrono=listNF.slice().reverse();
+      var map={}, order=[];
+      chrono.forEach(function(m){
+        var k=dayKey(m.ts);
+        if(!map[k]){ map[k]={key:k, label:fmtDate(m.ts), wins:0, losses:0}; order.push(map[k]); }
+        if(m.result==='win') map[k].wins++; else map[k].losses++;
+      });
+      var cw=0, cl=0;
+      order.forEach(function(d){
+        cw+=d.wins; cl+=d.losses;
+        d.cumWins=cw; d.cumLosses=cl;
+        d.dailyRate=winRateOf(d.wins, d.losses);
+        d.cumRate=winRateOf(cw, cl);
+      });
+      return order;
+    }
+    function renderChart(fms){
+      var box=$('st-chart');
+      if(!fms.length){
+        box.innerHTML='<p class="emptybox">そのキャラで戦った記録がありません。</p>';
+        return;
+      }
+      var days=buildTrendDays(filterTrendRange(fms, chartRange));
+      var selected=null;
+      days.forEach(function(d){ if(d.key===chartSelectedKey) selected=d; });
+      if(!selected) selected=days[days.length-1];
+      var W=320, H=188, PL=38, PR=12, PT=12, PB=26;
+      var iw=W-PL-PR, ih=H-PT-PB;
+      function X(i){ return days.length<=1 ? PL+iw/2 : PL+iw*i/(days.length-1); }
+      function Y(r){ return PT+(1-r)*ih; }
+      var showDaily = chartMode==='daily' || chartMode==='both';
+      var showCum = chartMode==='cum' || chartMode==='both';
+      var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="勝率推移グラフ">';
+      [0, .25, .5, .75, 1].forEach(function(v){
+        svg+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-width="'+(v===0.5?1.2:0.6)+'"'+(v===0.5?' stroke-dasharray="4 3"':'')+'/>';
+        svg+='<text x="'+(PL-5)+'" y="'+(Y(v)+3)+'" text-anchor="end" font-size="9" fill="var(--ink2)">'+Math.round(v*100)+'%</text>';
+      });
+      function pts(key){ return days.map(function(d,i){ return X(i)+','+Y(d[key]); }).join(' '); }
+      if(showCum && days.length>1) svg+='<polyline points="'+pts('cumRate')+'" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      if(showDaily && days.length>1) svg+='<polyline points="'+pts('dailyRate')+'" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      var labelIdx={};
+      if(days.length){
+        labelIdx[0]=1; labelIdx[days.length-1]=1;
+        if(days.length>2) labelIdx[Math.round((days.length-1)/3)]=1;
+        if(days.length>3) labelIdx[Math.round((days.length-1)*2/3)]=1;
+      }
+      days.forEach(function(d, i){
+        var isSel = selected && d.key===selected.key;
+        if(showCum) svg+='<circle cx="'+X(i)+'" cy="'+Y(d.cumRate)+'" r="'+(isSel?4:2.6)+'" fill="var(--gold)"/>';
+        if(showDaily) svg+='<circle cx="'+X(i)+'" cy="'+Y(d.dailyRate)+'" r="'+(isSel?4.5:3)+'" fill="var(--accent)"'+(isSel?' stroke="var(--surface)" stroke-width="1.5"':'')+'/>';
+        svg+='<circle class="chart-pt" data-key="'+d.key+'" cx="'+X(i)+'" cy="'+Y(showDaily?d.dailyRate:d.cumRate)+'" r="13" fill="transparent" style="cursor:pointer;"><title>'+esc(d.label)+' '+d.wins+'勝'+d.losses+'敗</title></circle>';
+        if(labelIdx[i]) svg+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9" fill="var(--ink2)">'+esc(d.label.replace(/\(.+\)/,''))+'</text>';
+      });
+      svg+='</svg>';
+      var legend='';
+      if(showDaily) legend+='<span><span class="dot" style="background:var(--accent);"></span>日別勝率</span>';
+      if(showCum) legend+='<span><span class="dot" style="background:var(--gold);"></span>累積勝率</span>';
+      box.innerHTML=
+        '<div id="chart-period"></div><div id="chart-mode"></div>'+
+        '<div class="chartbox">'+svg+'<div class="chart-legend">'+legend+'</div></div>'+
+        (selected ? '<p class="chart-info"><span class="dt">'+esc(selected.label)+'</span>'+
+          '<span class="dim">'+selected.wins+'勝'+selected.losses+'敗（'+(selected.wins+selected.losses)+'戦）</span>'+
+          '<span class="rv">日別 <b>'+winRateText(selected.wins, selected.losses)+'</b></span>'+
+          '<span class="rv">累積 <b>'+winRateText(selected.cumWins, selected.cumLosses)+'</b></span></p>' : '')+
+        '<p class="chart-note">点は対戦があった日だけです。点をタップするとその日の内訳が出ます。</p>';
+      buildSortControl(box.querySelector('#chart-period'), '期間', [
+        {v:'all', label:'全期間'}, {v:'3m', label:'直近3か月'}, {v:'1m', label:'直近1か月'}
+      ], chartRange, function(v){ chartRange=v; renderStats(); });
+      buildSortControl(box.querySelector('#chart-mode'), '表示', [
+        {v:'daily', label:'日別勝率'}, {v:'cum', label:'累積勝率'}, {v:'both', label:'両方'}
+      ], chartMode, function(v){ chartMode=v; renderStats(); });
+      Array.prototype.forEach.call(box.querySelectorAll('.chart-pt'), function(pt){
+        pt.addEventListener('click', function(){ chartSelectedKey=pt.dataset.key; renderStats(); });
+      });
+    }
+
+    /* ================= カレンダー ================= */
+    function renderCalendar(fms){
+      var box=$('st-cal');
+      if(!fms.length){
+        box.innerHTML='<p class="emptybox">そのキャラで戦った記録がありません。</p>';
+        return;
+      }
+      var byDay={};
+      fms.forEach(function(m){
+        var k=dayKey(m.ts);
+        if(!byDay[k]) byDay[k]={wins:0, losses:0, list:[]};
+        if(m.result==='win') byDay[k].wins++; else byDay[k].losses++;
+        byDay[k].list.push(m);
+      });
+      var newest=fms[0];
+      if(!calCursor){ var d0=new Date(newest.ts); calCursor={y:d0.getFullYear(), m:d0.getMonth()}; }
+      if(!calSelectedDay) calSelectedDay=dayKey(newest.ts);
+      var nowD=new Date();
+      var isCurrentMonth = calCursor.y===nowD.getFullYear() && calCursor.m===nowD.getMonth();
+      var tk=todayKey();
+      var daysInMonth=new Date(calCursor.y, calCursor.m+1, 0).getDate();
+      var startDow=new Date(calCursor.y, calCursor.m, 1).getDay();
+      var h='<div class="cal-thr"><label class="lab" for="cal-threshold">色分けの基準勝率</label>'+
+        '<input type="number" id="cal-threshold" inputmode="decimal" min="0" max="100" step="1" value="'+state.calThreshold+'" />'+
+        '<span class="pct">%</span><span class="hint">以上＝赤／未満＝灰</span></div>';
+      h+='<div class="cal-box"><div class="cal-head">'+
+        '<button type="button" class="cal-nav" id="cal-prev" aria-label="前の月">‹</button>'+
+        '<p class="ym">'+calCursor.y+'年'+(calCursor.m+1)+'月</p>'+
+        '<span style="display:flex;gap:6px;align-items:center;">'+
+        (isCurrentMonth ? '' : '<button type="button" class="cal-nav txt" id="cal-today">今月</button>')+
+        '<button type="button" class="cal-nav" id="cal-next" aria-label="次の月">›</button></span></div>';
+      h+='<div class="cal-dows">'+DOW.map(function(d,i){ return '<span class="'+(i===0?'sun':'')+'">'+d+'</span>'; }).join('')+'</div>';
+      h+='<div class="cal-grid">';
+      for(var i=0;i<startDow;i++) h+='<span></span>';
+      for(var day=1; day<=daysInMonth; day++){
+        var k=calCursor.y+'-'+pad(calCursor.m+1)+'-'+pad(day);
+        var agg=byDay[k];
+        var cls='cal-day';
+        if(agg){
+          cls+=' has '+(((agg.wins/(agg.wins+agg.losses))*100 >= state.calThreshold) ? 'win' : 'lose');
+        } else cls+=' none';
+        if(k===tk) cls+=' today';
+        if(k===calSelectedDay) cls+=' sel';
+        h+='<button type="button" class="'+cls+'" data-day="'+k+'"'+(agg?'':' disabled')+
+          ' aria-label="'+(agg ? (calCursor.m+1)+'月'+day+'日 '+agg.wins+'勝'+agg.losses+'敗 勝率'+winRateText(agg.wins, agg.losses) : (calCursor.m+1)+'月'+day+'日 対戦なし')+'">'+
+          '<span class="d">'+day+'</span>'+
+          (agg ? '<span class="wl2">'+agg.wins+'勝<br>'+agg.losses+'敗</span>' : '')+
+          '</button>';
+      }
+      h+='</div><p class="cal-note">色はその日の勝率が基準（'+state.calThreshold+'%）以上なら赤、未満なら灰です。日をタップすると下に対戦一覧が出ます。</p></div>';
+      var selAgg=byDay[calSelectedDay];
+      var selTs=calSelectedDay ? new Date(calSelectedDay+'T00:00:00').getTime() : 0;
+      h+='<div class="cal-day-head"><span class="dl">'+esc(fmtDate(selTs))+' の対戦</span>'+
+        (selAgg
+          ? '<span class="sm">'+selAgg.wins+'勝'+selAgg.losses+'敗（'+(selAgg.wins+selAgg.losses)+'戦） 勝率 <b>'+winRateText(selAgg.wins, selAgg.losses)+'</b></span>'
+          : '<span class="sm">対戦記録はありません</span>')+'</div>';
+      if(selAgg){
+        var items=selAgg.list.slice().sort(function(a,b){ return b.ts-a.ts; });
+        h+='<ol class="agglist">';
+        items.forEach(function(m){
+          h+='<li><div class="cal-mrow"><span class="tm">'+esc(timeHM(m.ts))+'</span>'+
+            '<span class="who">'+esc(dispName(m))+'<span class="ch">（'+esc(ABBR[m.oppChar]||m.oppChar||'')+'）</span></span>'+
+            (m.memo && m.memo.trim() ? memoIcon() : '')+
+            '<span class="mine">自：'+esc(ABBR[m.myChar]||m.myChar||'')+'</span>'+
+            '<span class="reschip sm '+(m.result==='win'?'win':'lose')+'">'+(m.result==='win'?'勝ち':'負け')+'</span></div></li>';
+        });
+        h+='</ol>';
+      }
+      box.innerHTML=h;
+      var thr=$('cal-threshold');
+      thr.addEventListener('input', function(){
+        var v=parseFloat(this.value);
+        if(this.value.trim()==='' || isNaN(v)) return;
+        state.calThreshold=Math.max(0, Math.min(100, v)); save();
+        paintCalColors(byDay);
+        var note=box.querySelector('.cal-note');
+        if(note) note.textContent='色はその日の勝率が基準（'+state.calThreshold+'%）以上なら赤、未満なら灰です。日をタップすると下に対戦一覧が出ます。';
+      });
+      thr.addEventListener('blur', function(){ this.value=state.calThreshold; });
+      $('cal-prev').addEventListener('click', function(){
+        calCursor.m--; if(calCursor.m<0){ calCursor.m=11; calCursor.y--; } renderStats();
+      });
+      $('cal-next').addEventListener('click', function(){
+        calCursor.m++; if(calCursor.m>11){ calCursor.m=0; calCursor.y++; } renderStats();
+      });
+      var todayBtn=$('cal-today');
+      if(todayBtn) todayBtn.addEventListener('click', function(){
+        var d=new Date(); calCursor={y:d.getFullYear(), m:d.getMonth()}; renderStats();
+      });
+      Array.prototype.forEach.call(box.querySelectorAll('.cal-day[data-day]'), function(b){
+        b.addEventListener('click', function(){ calSelectedDay=b.dataset.day; renderStats(); });
+      });
+      function paintCalColors(byDayMap){
+        Array.prototype.forEach.call(box.querySelectorAll('.cal-day[data-day]'), function(b){
+          var agg=byDayMap[b.dataset.day];
+          if(!agg) return;
+          var win=(agg.wins/(agg.wins+agg.losses))*100 >= state.calThreshold;
+          b.classList.toggle('win', win);
+          b.classList.toggle('lose', !win);
+        });
+      }
+    }
+
+    /* ================= プロフィールフォーム ================= */
+    var pfStoreChipsExpanded=false;
+    function renderProfileForm(mount, heading){
+      if(!mount) return;
+      var isSetup = !state.profileSet;
+      var pf={
+        name: isSetup ? '白上野' : state.profile.name,
+        main: isSetup ? 'ジャギ' : (state.profile.main || 'ジャギ'),
+        subs: isSetup ? [] : (state.profile.subs || []).slice(),
+        stores: isSetup ? [] : (state.profile.homes || []).slice()
+      };
+      if(isSetup && state.profile.name) pf.name=state.profile.name;
+      if(isSetup && state.profile.main) pf.main=state.profile.main;
+      if(isSetup && state.profile.subs && state.profile.subs.length) pf.subs=state.profile.subs.slice();
+      if(isSetup && state.profile.homes && state.profile.homes.length) pf.stores=state.profile.homes.slice();
+      mount.innerHTML='';
+      var form=document.createElement('div'); form.className='pf-form';
+      var h=document.createElement('h2'); h.className='pf-heading'; h.textContent=heading;
+      form.appendChild(h);
+      /* プレイヤー名 */
+      var g1=document.createElement('div');
+      g1.innerHTML='<label class="fl2">プレイヤー名</label>';
+      var nameInp=document.createElement('input');
+      nameInp.type='text'; nameInp.className='big-input'; nameInp.style.fontWeight='700';
+      nameInp.value=pf.name;
+      nameInp.addEventListener('input', function(){ pf.name=this.value; });
+      g1.appendChild(nameInp); form.appendChild(g1);
+      /* メインキャラ */
+      var g2=document.createElement('div');
+      g2.innerHTML='<span class="fl2">メインキャラ</span>';
+      var mainGrid=document.createElement('div');
+      function paintMain(){
+        buildCharGrid(mainGrid, CHARS, pf.main, {onPick:function(ch){
+          pf.main=ch;
+          pf.subs=pf.subs.filter(function(s){ return s!==ch; });
+          paintMain(); paintSubs();
+        }});
+      }
+      paintMain(); g2.appendChild(mainGrid); form.appendChild(g2);
+      /* サブキャラ */
+      var g3=document.createElement('div');
+      g3.innerHTML='<span class="fl2">サブキャラ（複数選択可）</span>';
+      var subGrid=document.createElement('div');
+      function paintSubs(){
+        var opts=CHARS.filter(function(c){ return c!==pf.main; });
+        buildCharGrid(subGrid, opts, pf.subs, {gold:true, onPick:function(ch){
+          var i=pf.subs.indexOf(ch);
+          if(i>=0) pf.subs.splice(i,1); else pf.subs.push(ch);
+          paintSubs();
+        }});
+      }
+      paintSubs(); g3.appendChild(subGrid); form.appendChild(g3);
+      /* よく行くゲーセン */
+      var g4=document.createElement('fieldset');
+      g4.style.border='none'; g4.style.padding='0'; g4.style.margin='0';
+      g4.innerHTML='<legend class="fl2" style="padding:0;">よく行くゲーセン</legend>';
+      var chipsWrap=document.createElement('div');
+      var rowsWrap=document.createElement('div'); rowsWrap.className='pf-stores'; rowsWrap.style.marginTop='8px';
+      function paintStoreChips(){
+        var opts=PRESET_SHOPS.filter(function(p){ return !pf.stores.some(function(x){ return x.trim()===p; }); });
+        chipsWrap.innerHTML='';
+        var inner=document.createElement('div');
+        inner.setAttribute('role', 'group');
+        inner.setAttribute('aria-label', 'プリセット店舗から追加');
+        buildStoreChips(inner, opts, '', function(s){
+          pf.stores=pf.stores.filter(function(x){ return x.trim().length>0; });
+          pf.stores.push(s);
+          paintStoreChips(); paintStoreRows();
+        }, pfStoreChipsExpanded, function(){ pfStoreChipsExpanded=!pfStoreChipsExpanded; paintStoreChips(); });
+        chipsWrap.appendChild(inner);
+      }
+      function paintStoreRows(){
+        rowsWrap.innerHTML='';
+        pf.stores.forEach(function(s, i){
+          var row=document.createElement('div'); row.className='store-row';
+          var inp=document.createElement('input');
+          inp.type='text'; inp.value=s; inp.placeholder='店舗名'; inp.maxLength=60;
+          inp.setAttribute('aria-label', 'よく行くゲーセン '+(i+1));
+          inp.addEventListener('input', function(){ pf.stores[i]=this.value; paintStoreChips(); });
+          var del=document.createElement('button');
+          del.type='button'; del.textContent='削除';
+          del.setAttribute('aria-label', '店舗 '+(i+1)+' を削除');
+          del.addEventListener('click', function(){ pf.stores.splice(i,1); paintStoreChips(); paintStoreRows(); });
+          row.appendChild(inp); row.appendChild(del);
+          rowsWrap.appendChild(row);
+        });
+        var add=document.createElement('button');
+        add.type='button'; add.className='addstore'; add.textContent='＋ 店舗を追加';
+        add.addEventListener('click', function(){ pf.stores.push(''); paintStoreRows(); });
+        rowsWrap.appendChild(add);
+      }
+      paintStoreChips(); paintStoreRows();
+      g4.appendChild(chipsWrap); g4.appendChild(rowsWrap);
+      form.appendChild(g4);
+      /* エラー＋保存 */
+      var err=document.createElement('p'); err.className='err hidden';
+      form.appendChild(err);
+      var sv=document.createElement('button');
+      sv.type='button'; sv.className='pf-save'; sv.textContent='保存する';
+      sv.addEventListener('click', function(){
+        if(!pf.name.trim()){
+          err.textContent='プレイヤー名を入力してください';
+          err.classList.remove('hidden');
+          return;
+        }
+        err.classList.add('hidden');
+        state.profile={
+          name: pf.name.trim(),
+          main: pf.main,
+          subs: pf.subs.filter(function(s){ return s!==pf.main; }),
+          homes: pf.stores.map(function(s){ return s.trim(); }).filter(function(s){ return s.length>0; })
+        };
+        state.profileSet=true;
+        if(!state.cond.myChar) state.cond.myChar=pf.main;
+        if(!state.cond.oppChar) state.cond.oppChar='トキ';
+        save();
+        editingProfile=false;
+        showView(); renderAll();
+      });
+      form.appendChild(sv);
+      mount.appendChild(form);
+    }
+
+    /* ================= 名前変更モーダル ================= */
+    var renameCtx=null;
+    function openRename(kind, oldName, count, inFavorites){
+      renameCtx={kind:kind, oldName:oldName};
+      $('rename-title').textContent = kind==='opp' ? '相手プレイヤーの名前を変更' : '店舗の名前を変更';
+      var unit = kind==='opp' ? 'の相手名が' : 'の店舗名が';
+      $('rename-desc').textContent='「'+oldName+'」の過去の記録 '+count+' 件'+unit+'すべて新しい名前になります。履歴の表示や集計も追従します。';
+      var inp=$('rename-input');
+      inp.value=oldName;
+      inp.maxLength = kind==='opp' ? 30 : 60;
+      $('rename-error').classList.add('hidden');
+      $('rename-modal').classList.add('open');
+      inp.focus();
+    }
+    $('opp-rename-btn').addEventListener('click', function(){
+      var name=state.cond.oppName.trim();
+      var cnt=state.matches.filter(function(m){ return !m.oppUnknown && m.oppName===name; }).length;
+      openRename('opp', name, cnt, false);
+    });
+    $('shop-rename-btn').addEventListener('click', function(){
+      var name=state.cond.shop.trim();
+      var cnt=state.matches.filter(function(m){ return m.shop===name; }).length;
+      openRename('shop', name, cnt, state.profile.homes.indexOf(name)>=0);
+    });
+    $('rename-cancel').addEventListener('click', function(){ $('rename-modal').classList.remove('open'); });
+    $('rename-modal').addEventListener('click', function(e){
+      if(e.target===this) this.classList.remove('open');
+    });
+    $('rename-run').addEventListener('click', function(){
+      if(!renameCtx) return;
+      var nv=$('rename-input').value.trim();
+      var errEl=$('rename-error');
+      function showErr(msg){ errEl.textContent=msg; errEl.classList.remove('hidden'); }
+      if(!nv){ showErr('新しい名前を入力してください'); return; }
+      if(nv===renameCtx.oldName){ showErr('今の名前と同じです'); return; }
+      if(renameCtx.kind==='opp'){
+        state.matches.forEach(function(m){ if(!m.oppUnknown && m.oppName===renameCtx.oldName) m.oppName=nv; });
+        if(state.cond.oppName===renameCtx.oldName) state.cond.oppName=nv;
+      } else {
+        state.matches.forEach(function(m){ if(m.shop===renameCtx.oldName) m.shop=nv; });
+        if(state.cond.shop===renameCtx.oldName) state.cond.shop=nv;
+        state.profile.homes=state.profile.homes.map(function(x){ return x===renameCtx.oldName ? nv : x; });
+      }
+      save();
+      $('rename-modal').classList.remove('open');
+      renderAll();
+    });
+
+    /* ================= データ管理 ================= */
+    var dmNotice='', dmError='';
+    var dmCsv=null;   /* {rows, bad, mode, checked, fileName} */
+    var dmBackup=null; /* {profile, matches, bad, checked, fileName} */
+    var dmWipeConfirm=false;
+
+    function downloadTextFile(filename, content, mime){
+      var blob=new Blob([content], {type:mime});
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a');
+      a.href=url; a.download=filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+    }
+    function fileStamp(d){
+      d=d||new Date();
+      return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
+    }
+    function csvEscape(v){
+      v=String(v==null?'':v);
+      return /[",\r\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
+    }
+    function csvDateTime(ts){
+      var d=new Date(ts);
+      return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+    }
+    function buildCsv(){
+      var lines=['日時,店舗,形式,自キャラ,相手プレイヤー,相手キャラ,勝敗,メモ'];
+      sortedMatches().forEach(function(m){
+        lines.push([csvDateTime(m.ts), m.shop||'', m.format||'', m.myChar||'',
+          m.oppUnknown ? UNKNOWN : (m.oppName||UNKNOWN), m.oppChar||'',
+          m.result==='win'?'勝ち':'負け', m.memo||''].map(csvEscape).join(','));
+      });
+      return '﻿'+lines.join('\r\n')+'\r\n';
+    }
+    function parseCsvText(text){
+      var src=String(text).replace(/^﻿/, '');
+      var rows=[], row=[], field='', inQ=false, i=0;
+      function pushField(){ row.push(field); field=''; }
+      function pushRow(){ pushField(); rows.push(row); row=[]; }
+      while(i<src.length){
+        var ch=src[i];
+        if(inQ){
+          if(ch==='"'){ if(src[i+1]==='"'){ field+='"'; i+=2; continue; } inQ=false; i++; continue; }
+          field+=ch; i++; continue;
+        }
+        if(ch==='"'){ inQ=true; i++; continue; }
+        if(ch===','){ pushField(); i++; continue; }
+        if(ch==='\r'){ if(src[i+1]==='\n') i++; pushRow(); i++; continue; }
+        if(ch==='\n'){ pushRow(); i++; continue; }
+        field+=ch; i++;
+      }
+      if(field!=='' || row.length) pushRow();
+      return rows;
+    }
+    function parseCsvDate(v){
+      var s=String(v||'').trim();
+      if(!s) return null;
+      var m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if(m){
+        var d=new Date(+m[1], +m[2]-1, +m[3], +(m[4]||0), +(m[5]||0), +(m[6]||0));
+        return isNaN(d.getTime()) ? null : d;
+      }
+      var d2=new Date(s);
+      return isNaN(d2.getTime()) ? null : d2;
+    }
+    function rowsToImportRows(rows){
+      var start=0;
+      var idx={date:0, store:1, format:2, myChar:3, oppName:4, oppChar:5, result:6, memo:7};
+      if(rows.length){
+        var head=rows[0].map(function(c){ return String(c).trim(); });
+        var hasHeader=head.some(function(c){ return ['日時','日付','店舗','勝敗'].indexOf(c)>=0; });
+        if(hasHeader){
+          function find(names, fb){ var i=head.findIndex(function(c){ return names.indexOf(c)>=0; }); return i>=0 ? i : fb; }
+          idx={ date:find(['日時','日付'],0), store:find(['店舗'],1), format:find(['形式'],2),
+            myChar:find(['自キャラ','自分のキャラ'],3), oppName:find(['相手プレイヤー','相手'],4),
+            oppChar:find(['相手キャラ'],5), result:find(['勝敗','結果'],6), memo:find(['メモ'],7) };
+          start=1;
+        }
+      }
+      var ok=[], bad=0;
+      for(var r=start;r<rows.length;r++){
+        var cells=rows[r];
+        if(cells.length===1 && String(cells[0]).trim()==='') continue;
+        function get(i){ return String(cells[i]==null?'':cells[i]).trim(); }
+        var date=parseCsvDate(get(idx.date));
+        var rr=get(idx.result);
+        var result = ['勝ち','win','WIN','○','勝'].indexOf(rr)>=0 ? 'win'
+          : ['負け','lose','LOSE','×','✕','敗'].indexOf(rr)>=0 ? 'lose' : null;
+        var myChar=get(idx.myChar), oppChar=get(idx.oppChar);
+        if(!date || !result || CHARS.indexOf(myChar)<0 || CHARS.indexOf(oppChar)<0){ bad++; continue; }
+        var oppName=get(idx.oppName);
+        var unknown = oppName==='' || oppName===UNKNOWN;
+        ok.push({ id:uid(), ts:date.getTime(), shop:get(idx.store), format:get(idx.format) || 'その他',
+          myChar:myChar, oppName: unknown ? UNKNOWN : oppName, oppUnknown:unknown,
+          oppChar:oppChar, result:result, memo:get(idx.memo) });
+      }
+      return {ok:ok, bad:bad};
+    }
+    function buildBackupJson(){
+      var data={
+        app:'北斗戦績ノート', kind:'hokuto-match-note-backup', version:1,
+        exportedAt:new Date().toISOString(),
+        profile: state.profileSet ? {
+          playerName: state.profile.name, mainCharacter: state.profile.main,
+          subCharacters: state.profile.subs, favoriteStores: state.profile.homes
+        } : null,
+        matches: sortedMatches().map(function(m){
+          return { playedAt:new Date(m.ts).toISOString(), store:m.shop||'', format:m.format||'',
+            myCharacter:m.myChar||'', opponentName:m.oppUnknown ? UNKNOWN : (m.oppName||UNKNOWN),
+            opponentUnknown:!!m.oppUnknown, opponentCharacter:m.oppChar||'',
+            memo:m.memo||'', result:m.result };
+        })
+      };
+      return JSON.stringify(data, null, 2);
+    }
+    function parseBackupJson(text){
+      var obj;
+      try{ obj=JSON.parse(text); }catch(e){ return null; }
+      if(!obj || typeof obj!=='object' || !Array.isArray(obj.matches)) return null;
+      /* 試作6形式（playedAt） */
+      if(obj.matches.length===0 || typeof obj.matches[0].playedAt==='string'){
+        var profile=null;
+        if(obj.profile!==null && obj.profile!==undefined){
+          if(typeof obj.profile!=='object') return null;
+          var p=obj.profile;
+          if(typeof p.playerName!=='string' || !p.playerName.trim()) return null;
+          if(typeof p.mainCharacter!=='string' || CHARS.indexOf(p.mainCharacter)<0) return null;
+          profile={ name:p.playerName, main:p.mainCharacter,
+            subs: Array.isArray(p.subCharacters) ? p.subCharacters.filter(function(c){ return typeof c==='string' && CHARS.indexOf(c)>=0; }) : [],
+            homes: Array.isArray(p.favoriteStores) ? p.favoriteStores.filter(function(s){ return typeof s==='string'; }) : [] };
+        }
+        var matches=[], bad=0;
+        obj.matches.forEach(function(it){
+          if(!it || typeof it!=='object'){ bad++; return; }
+          var playedAt = typeof it.playedAt==='string' ? new Date(it.playedAt) : null;
+          var result = (it.result==='win' || it.result==='lose') ? it.result : null;
+          if(!playedAt || isNaN(playedAt.getTime()) || !result ||
+             typeof it.myCharacter!=='string' || CHARS.indexOf(it.myCharacter)<0 ||
+             typeof it.opponentCharacter!=='string' || CHARS.indexOf(it.opponentCharacter)<0){ bad++; return; }
+          var unknown = it.opponentUnknown===true;
+          var oppName = typeof it.opponentName==='string' ? it.opponentName : '';
+          matches.push({ id:uid(), ts:playedAt.getTime(),
+            shop: typeof it.store==='string' ? it.store : '',
+            format: (typeof it.format==='string' && it.format) ? it.format : 'その他',
+            myChar: it.myCharacter, oppName: unknown ? UNKNOWN : (oppName || UNKNOWN), oppUnknown: unknown,
+            oppChar: it.opponentCharacter, memo: typeof it.memo==='string' ? it.memo : '', result: result });
+        });
+        return {profile:profile, matches:matches, bad:bad};
+      }
+      /* 旧最終版形式（ts）のバックアップも読み込めるようにする */
+      if(typeof obj.matches[0].ts==='number'){
+        var prof=null;
+        if(obj.profile && typeof obj.profile==='object' && obj.profile.name && String(obj.profile.name).trim()){
+          prof={ name:String(obj.profile.name), main: CHARS.indexOf(obj.profile.main)>=0 ? obj.profile.main : '',
+            subs: Array.isArray(obj.profile.subs) ? obj.profile.subs.filter(function(c){ return CHARS.indexOf(c)>=0; }) : [],
+            homes: Array.isArray(obj.profile.homes) ? obj.profile.homes.filter(function(s){ return typeof s==='string'; }) : [] };
+        }
+        var ms2=[], bad2=0;
+        obj.matches.forEach(function(it){
+          if(!it || typeof it!=='object' || typeof it.ts!=='number' || isNaN(it.ts) ||
+             (it.result!=='win' && it.result!=='lose') ||
+             CHARS.indexOf(it.myChar)<0 || CHARS.indexOf(it.oppChar)<0){ bad2++; return; }
+          var unk = it.oppName===UNKNOWN;
+          ms2.push({ id:uid(), ts:it.ts, shop: it.shop||'', format: it.format||'その他',
+            myChar: it.myChar, oppName: it.oppName||UNKNOWN, oppUnknown: unk,
+            oppChar: it.oppChar, memo: it.memo||'', result: it.result });
+        });
+        return {profile:prof, matches:ms2, bad:bad2};
+      }
+      return null;
+    }
+    function backupPeriod(matches){
+      if(!matches.length) return '';
+      var min=Infinity, max=-Infinity;
+      matches.forEach(function(m){ if(m.ts<min) min=m.ts; if(m.ts>max) max=m.ts; });
+      function f(ts){ var d=new Date(ts); return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(); }
+      return f(min)+'〜'+f(max);
+    }
+
+    function renderDM(){
+      var n=state.matches.length;
+      $('dm-intro').textContent='対戦記録は現在'+n+'件です。CSVやJSONファイルへの書き出しと、ファイルからの読み込みができます。';
+      var nt=$('dm-notice');
+      if(dmNotice){ nt.textContent=dmNotice; nt.classList.remove('hidden'); } else nt.classList.add('hidden');
+      var er=$('dm-error');
+      if(dmError){ er.textContent=dmError; er.classList.remove('hidden'); } else er.classList.add('hidden');
+      var ce=$('csv-export');
+      ce.textContent='CSVをダウンロード（'+n+'件）';
+      ce.disabled = n===0;
+      /* CSVプレビュー */
+      var cf=$('csv-fname');
+      if(dmCsv && dmCsv.fileName){ cf.textContent='選択中：'+dmCsv.fileName; cf.classList.remove('hidden'); }
+      else cf.classList.add('hidden');
+      var cp=$('csv-preview'); cp.innerHTML='';
+      if(dmCsv && dmCsv.rows.length>0){
+        var box=document.createElement('div'); box.className='preview';
+        var mode=dmCsv.mode;
+        box.innerHTML='<p class="pt">'+dmCsv.rows.length+'件を取り込めます'+
+          (dmCsv.bad>0 ? '<span class="dim">（'+dmCsv.bad+'件は形式が合わないため除外されます）</span>' : '')+'</p>';
+        var radios=document.createElement('div'); radios.style.marginTop='12px';
+        radios.style.display='flex'; radios.style.flexDirection='column'; radios.style.gap='8px';
+        function radioLine(val, title, desc){
+          var lab=document.createElement('label'); lab.className='radioline';
+          var inp=document.createElement('input');
+          inp.type='radio'; inp.name='csv-import-mode'; inp.checked = mode===val;
+          inp.addEventListener('change', function(){ dmCsv.mode=val; renderDM(); });
+          var sp=document.createElement('span');
+          sp.innerHTML=title+'<br>'+desc;
+          lab.appendChild(inp); lab.appendChild(sp);
+          return lab;
+        }
+        radios.appendChild(radioLine('add', '<span class="rb">追加する</span>（おすすめ）', '今の記録'+n+'件は残して、ファイルの記録を足します。'));
+        radios.appendChild(radioLine('replace', '<span class="rb">置き換える</span>', '今の記録をすべて削除してから、ファイルの記録だけを登録します。'));
+        box.appendChild(radios);
+        if(mode==='replace'){
+          var wb=document.createElement('div'); wb.className='warnbox';
+          wb.innerHTML='<p class="wt">置き換えると今の対戦記録'+n+'件はすべて削除され、元に戻せません。</p>';
+          var cl=document.createElement('label'); cl.className='checkline';
+          var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=dmCsv.checked;
+          cb.addEventListener('change', function(){ dmCsv.checked=this.checked; renderDM(); });
+          cl.appendChild(cb);
+          cl.appendChild(document.createTextNode('今の記録をすべて削除して置き換えることを理解しました'));
+          wb.appendChild(cl); box.appendChild(wb);
+        }
+        var run=document.createElement('button');
+        run.type='button'; run.className='runbtn';
+        run.textContent = mode==='replace' ? dmCsv.rows.length+'件で置き換える' : dmCsv.rows.length+'件を追加する';
+        run.disabled = (mode==='replace' && !dmCsv.checked);
+        run.addEventListener('click', function(){
+          var rows=dmCsv.rows, bad=dmCsv.bad, rep=dmCsv.mode==='replace';
+          if(rep) state.matches=rows; else state.matches=state.matches.concat(rows);
+          deriveCondFromLatest();
+          save();
+          dmCsv=null; $('csv-file').value='';
+          dmNotice='CSVを取り込みました：'+rows.length+'件を'+(rep?'置き換えて登録':'追加')+(bad>0?'（'+bad+'件は形式が合わず除外）':'')+'。';
+          dmError='';
+          afterDataRestore();
+        });
+        box.appendChild(run);
+        cp.appendChild(box);
+      }
+      /* JSONプレビュー */
+      var jf=$('json-fname');
+      if(dmBackup && dmBackup.fileName){ jf.textContent='選択中：'+dmBackup.fileName; jf.classList.remove('hidden'); }
+      else jf.classList.add('hidden');
+      var jp=$('json-preview'); jp.innerHTML='';
+      if(dmBackup){
+        var bx=document.createElement('div'); bx.className='preview';
+        var per=backupPeriod(dmBackup.matches);
+        bx.innerHTML='<p class="pt">バックアップの内容：対戦記録'+dmBackup.matches.length+'件'+
+          (per ? '<span class="dim">（'+esc(per)+'）</span>' : '')+
+          '、プロフィール'+(dmBackup.profile ? 'あり（'+esc(dmBackup.profile.name)+'）' : 'なし')+
+          (dmBackup.bad>0 ? '<span class="dim">（'+dmBackup.bad+'件は形式が合わないため除外されます）</span>' : '')+'</p>';
+        var wb2=document.createElement('div'); wb2.className='warnbox';
+        wb2.innerHTML='<p class="wt">復元すると今の対戦記録'+n+'件とプロフィールはすべて削除され、バックアップの内容で置き換わります。元に戻せません。</p>';
+        var cl2=document.createElement('label'); cl2.className='checkline';
+        var cb2=document.createElement('input'); cb2.type='checkbox'; cb2.checked=dmBackup.checked;
+        cb2.addEventListener('change', function(){ dmBackup.checked=this.checked; renderDM(); });
+        cl2.appendChild(cb2);
+        cl2.appendChild(document.createTextNode('今のデータをすべて置き換えることを理解しました'));
+        wb2.appendChild(cl2); bx.appendChild(wb2);
+        var run2=document.createElement('button');
+        run2.type='button'; run2.className='runbtn'; run2.textContent='このバックアップで復元する';
+        run2.disabled=!dmBackup.checked;
+        run2.addEventListener('click', function(){
+          var data=dmBackup;
+          state.matches=data.matches;
+          if(data.profile){ state.profile=data.profile; state.profileSet=true; }
+          else { state.profile=defaultProfile(); state.profileSet=false; }
+          deriveCondFromLatest();
+          save();
+          dmBackup=null; $('json-file').value='';
+          dmNotice='バックアップから復元しました：対戦記録'+data.matches.length+'件'+(data.bad>0?'（'+data.bad+'件は形式が合わず除外）':'')+'。';
+          dmError='';
+          editingProfile=false;
+          afterDataRestore();
+        });
+        bx.appendChild(run2);
+        jp.appendChild(bx);
+      }
+      /* 全データ削除 */
+      var wa=$('wipe-area'); wa.innerHTML='';
+      if(!dmWipeConfirm){
+        var b=document.createElement('button');
+        b.type='button'; b.className='delbtn2'; b.style.marginTop='8px'; b.textContent='全データを削除する';
+        b.addEventListener('click', function(){ dmWipeConfirm=true; renderDM(); });
+        wa.appendChild(b);
+      } else {
+        var cx=document.createElement('div'); cx.className='delconfirm2';
+        cx.innerHTML='<p class="wt">本当に削除しますか？ 対戦記録'+n+'件とプロフィールがすべて消え、元に戻せません。</p>';
+        var br=document.createElement('div'); br.className='btnrow2';
+        var del=document.createElement('button');
+        del.type='button'; del.className='savebtn'; del.style.background='var(--danger)'; del.style.minHeight='48px'; del.style.fontSize='16px'; del.style.borderRadius='8px';
+        del.textContent='本当に削除する';
+        del.addEventListener('click', function(){
+          var removed=state.matches.length;
+          state=defaultState(); save();
+          dmCsv=null; dmBackup=null; dmWipeConfirm=false;
+          dmNotice='全データを削除しました（対戦記録'+removed+'件とプロフィール）。';
+          dmError='';
+          editingProfile=false;
+          resetUiState();
+          showView(); renderAll();
+        });
+        var cancel=document.createElement('button');
+        cancel.type='button'; cancel.className='btn'; cancel.style.fontWeight='700'; cancel.textContent='やめる';
+        cancel.addEventListener('click', function(){ dmWipeConfirm=false; renderDM(); });
+        br.appendChild(del); br.appendChild(cancel); cx.appendChild(br);
+        wa.appendChild(cx);
+      }
+    }
+    function deriveCondFromLatest(){
+      var ms=sortedMatches();
+      var latest=ms[ms.length-1];
+      var c=defaultCond();
+      if(latest){
+        c.shop=latest.shop||''; c.format=latest.format||'ガチ'; c.myChar=latest.myChar||'';
+        c.oppName=latest.oppUnknown ? '' : (latest.oppName||'');
+        c.oppUnknown=!!latest.oppUnknown; c.oppChar=latest.oppChar||'';
+      }
+      if(!c.myChar && state.profile.main) c.myChar=state.profile.main;
+      if(!c.oppChar) c.oppChar='トキ';
+      state.cond=c;
+    }
+    function resetUiState(){
+      editingId=null; editDraft=null; delConfirmId=null; openSwipeId=null;
+      statsFilter=''; openStatKeys={}; playerExpanded=false;
+      chartMode='daily'; chartRange='all'; chartSelectedKey=null;
+      calCursor=null; calSelectedDay=null; prevScore=null;
+      histFilter={from:'', to:'', opp:'', shop:'', myChar:'', oppChar:'', result:'', memo:'', memoOnly:false};
+      openDays={};
+      $('f-memo').value='';
+    }
+    function afterDataRestore(){
+      resetUiState();
+      showView(); renderAll();
+    }
+    $('csv-export').addEventListener('click', function(){
+      downloadTextFile('hokuto-taisenkiroku-'+fileStamp()+'.csv', buildCsv(), 'text/csv;charset=utf-8');
+    });
+    $('csv-pick').addEventListener('click', function(){ $('csv-file').click(); });
+    $('csv-file').addEventListener('change', function(){
+      var f=this.files && this.files[0];
+      if(!f) return;
+      var reader=new FileReader();
+      reader.onload=function(){
+        dmNotice=''; dmError='';
+        var res=rowsToImportRows(parseCsvText(String(reader.result||'')));
+        dmCsv={rows:res.ok, bad:res.bad, mode:'add', checked:false, fileName:f.name};
+        if(!res.ok.length) dmError='取り込める行がありませんでした。書き出したCSVと同じ形式か確認してください。';
+        renderDM();
+      };
+      reader.readAsText(f, 'UTF-8');
+    });
+    $('json-export').addEventListener('click', function(){
+      downloadTextFile('hokuto-backup-'+fileStamp()+'.json', buildBackupJson(), 'application/json');
+    });
+    $('json-pick').addEventListener('click', function(){ $('json-file').click(); });
+    $('json-file').addEventListener('change', function(){
+      var f=this.files && this.files[0];
+      if(!f) return;
+      var reader=new FileReader();
+      reader.onload=function(){
+        dmNotice='';
+        var data=parseBackupJson(String(reader.result||''));
+        if(!data){
+          dmBackup=null;
+          dmError='バックアップファイルとして読み取れませんでした。書き出したJSONファイルを選んでください。';
+        } else {
+          dmBackup={profile:data.profile, matches:data.matches, bad:data.bad, checked:false, fileName:f.name};
+          dmError='';
+        }
+        renderDM();
+      };
+      reader.readAsText(f, 'UTF-8');
+    });
+
+    /* ================= 全体再描画・初期化 ================= */
+    function renderAll(){
+      renderPlay();
+      if(currentTab==='stats') renderStats();
+      if(currentTab==='history') renderHistory();
+      renderDM();
+    }
+    (function init(){
+      if(state.profileSet){
+        if(!state.cond.myChar){
+          var ms=sortedMatches();
+          state.cond.myChar = (ms.length ? ms[ms.length-1].myChar : '') || state.profile.main || '';
+        }
+        if(!state.cond.oppChar){
+          var ms2=sortedMatches();
+          state.cond.oppChar = (ms2.length ? ms2[ms2.length-1].oppChar : '') || 'トキ';
+        }
+      }
+      showView();
+      renderAll();
+    })();
+</script>
+  </body>
+</html>
