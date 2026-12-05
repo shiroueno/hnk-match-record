@@ -50,9 +50,9 @@
       .stats-sec > h3{border-left:4px solid var(--gold);padding-left:12px;font-size:18px;font-weight:900;margin:0 0 12px;}
 
       /* tabs */
-      .tabs{display:flex;gap:8px;margin-bottom:16px;}
-      .tabs button{flex:1;min-height:44px;border:2px solid var(--line);background:var(--surface);color:var(--ink);
-        border-radius:8px;padding:8px 2px;font-weight:900;font-size:16px;}
+      .tabs{display:flex;gap:6px;margin-bottom:16px;}
+      .tabs button{flex:1;min-width:0;min-height:44px;border:2px solid var(--line);background:var(--surface);color:var(--ink);
+        border-radius:8px;padding:8px 1px;font-weight:900;font-size:14px;white-space:nowrap;}
       .tabs button.on{border-color:var(--accent);background:var(--accent);color:#fff;}
 
       /* generic */
@@ -302,16 +302,8 @@
       .cal-mrow .who .ch{font-size:12px;color:var(--ink2);margin-left:4px;}
       .cal-mrow .mine{flex:none;font-size:12px;color:var(--ink2);}
 
-      /* profile form */
+      /* setup form */
       .pf-heading{font-size:20px;font-weight:900;letter-spacing:.04em;margin:0;}
-      .pf-form > * + *{margin-top:20px;}
-      .pf-stores > * + *{margin-top:8px;}
-      .store-row{display:flex;gap:8px;}
-      .store-row input{flex:1;min-width:0;font-size:18px;}
-      .store-row button{flex:none;min-height:44px;border:2px solid var(--line);background:var(--surface);
-        border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;}
-      .addstore{width:100%;min-height:44px;border:2px dashed var(--line);background:none;border-radius:8px;
-        padding:8px 16px;font-size:14px;font-weight:700;color:var(--ink2);}
       .pf-save{width:100%;min-height:56px;border:none;border-radius:12px;background:var(--accent);color:#fff;
         font-size:20px;font-weight:900;}
       .pf-save:disabled{opacity:.5;}
@@ -371,32 +363,25 @@
           <p class="eyebrow">AC北斗の拳</p>
           <h1>戦績ノート</h1>
         </div>
-        <button type="button" class="headbtn hidden" id="profile-btn">プロフィール</button>
       </header>
 
-      <!-- プロフィール未設定：設定フォーム＋データ管理 -->
+      <!-- 初期設定：自分の使用キャラが未設定の時だけ表示 -->
       <div id="setup-view" class="hidden">
         <div class="card">
-          <p class="note" style="font-size:14px;margin-bottom:16px;">まずはあなたのプレイヤー名とメインキャラを設定してください。サブキャラやよく行くゲーセンも登録できます（あとから変更できます）。バックアップファイルがある場合は、下のデータ管理から復元もできます。</p>
-          <div id="setup-form-mount"></div>
+          <h2 class="pf-heading">初期設定</h2>
+          <p class="note" style="font-size:14px;margin:16px 0;">自分の使用キャラを選んでください。選んだキャラが対戦条件の「自分のキャラ」の初期値になります（対戦条件でいつでも変更できます）。</p>
+          <div id="setup-char-grid"></div>
+          <button type="button" class="pf-save" id="setup-start" style="margin-top:20px;" disabled>このキャラで始める</button>
         </div>
-        <div id="dm-setup" class="mt16"></div>
       </div>
 
-      <!-- プロフィール編集：フォーム＋データ管理 -->
-      <div id="profile-view" class="hidden">
-        <div class="card">
-          <div id="profile-form-mount"></div>
-        </div>
-        <div id="dm-profile" class="mt16"></div>
-      </div>
-
-      <!-- 本体：3タブ -->
+      <!-- 本体：4タブ -->
       <div id="main-view" class="hidden">
         <nav class="tabs" id="tabs">
           <button type="button" data-tab="play" class="on">記録する</button>
           <button type="button" data-tab="stats">集計</button>
           <button type="button" data-tab="history">全履歴・検索</button>
+          <button type="button" data-tab="data">データ管理</button>
         </nav>
 
         <!-- ============ 記録する ============ -->
@@ -582,9 +567,8 @@
           <p class="hitline" id="f-count" aria-live="polite"></p>
           <div id="history-area"></div>
         </section>
-      </div>
-
-      <!-- データ管理（プロフィール未設定時／編集中に表示位置を移す） -->
+        <!-- ============ データ管理 ============ -->
+        <section id="tab-data" class="hidden">
       <section class="card dm" id="dm-section">
         <h2>データ管理</h2>
         <p class="intro" id="dm-intro"></p>
@@ -612,7 +596,7 @@
 
         <div class="block sep">
           <h3>JSONバックアップ／復元</h3>
-          <p class="sub">プロフィールを含む全データを1つのJSONファイルに書き出します。復元すると、今のデータはバックアップの内容で置き換わります。</p>
+          <p class="sub">対戦記録と自分の使用キャラ設定を1つのJSONファイルに書き出します。復元すると、今のデータはバックアップの内容で置き換わります。</p>
           <div class="btnrow">
             <button type="button" class="btn" id="json-export">バックアップをダウンロード</button>
             <input type="file" id="json-file" accept=".json,application/json" class="hidden" aria-label="復元するバックアップファイル" />
@@ -624,10 +608,13 @@
 
         <div class="block sep">
           <h3 class="danger-h">全データ削除</h3>
-          <p class="sub">対戦記録とプロフィールをすべて削除します。必要な場合は、先にバックアップを書き出してください。</p>
+          <p class="sub">対戦記録と自分の使用キャラ設定をすべて削除します。必要な場合は、先にバックアップを書き出してください。</p>
           <div id="wipe-area"></div>
         </div>
       </section>
+        </section>
+      </div>
+
     </main>
 
     <!-- 名前変更モーダル -->
@@ -660,19 +647,15 @@
     var SWIPE_W = 88;
 
     /* ================= 状態 ================= */
-    function defaultProfile(){ return {name:'', main:'', subs:[], homes:[]}; }
-    function defaultCond(){ return {shop:'', format:'ガチ', myChar:'', oppName:'', oppUnknown:false, oppChar:''}; }
+    function defaultCond(){ return {shop:'', format:'野試合', myChar:'', oppName:'', oppUnknown:false, oppChar:''}; }
     function defaultState(){
-      return { profileSet:false, profile:defaultProfile(), matches:[], cond:defaultCond(), calThreshold:50 };
+      return { myChar:'', matches:[], cond:defaultCond(), calThreshold:50 };
     }
     var state;
     try{
       var raw = localStorage.getItem(LS_KEY);
       state = raw ? JSON.parse(raw) : defaultState();
       if(!state || !Array.isArray(state.matches)) state = defaultState();
-      if(!state.profile) state.profile = defaultProfile();
-      if(!Array.isArray(state.profile.subs)) state.profile.subs = [];
-      if(!Array.isArray(state.profile.homes)) state.profile.homes = [];
       if(!state.cond) state.cond = defaultCond();
       if(typeof state.cond.oppUnknown !== 'boolean') state.cond.oppUnknown = false;
       if(typeof state.calThreshold !== 'number') state.calThreshold = 50;
@@ -680,7 +663,14 @@
         if(typeof m.oppUnknown !== 'boolean') m.oppUnknown = (m.oppName === UNKNOWN);
         if(typeof m.memo !== 'string') m.memo = '';
       });
-      if(typeof state.profileSet !== 'boolean') state.profileSet = !!(state.profile.name && state.profile.name.trim());
+      /* 旧形式（プロフィール設定あり）で保存されたデータから、自分の使用キャラを引き継ぐ */
+      if(typeof state.myChar !== 'string'){
+        state.myChar = (state.profile && CHARS.indexOf(state.profile.main)>=0) ? state.profile.main : '';
+      }
+      if(!state.myChar && state.cond.myChar) state.myChar = state.cond.myChar;
+      if(!state.cond.myChar) state.cond.myChar = state.myChar;
+      delete state.profile;
+      delete state.profileSet;
     }catch(e){ state = defaultState(); }
     function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
     function uid(){ return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
@@ -742,17 +732,9 @@
     }
     function storeCandidates(){
       var seen={}, out=[];
-      state.profile.homes.concat(PRESET_SHOPS, knownStoresFromMatches()).forEach(function(s){
+      PRESET_SHOPS.concat(knownStoresFromMatches()).forEach(function(s){
         if(s && !seen[s]){ seen[s]=1; out.push(s); }
       });
-      return out;
-    }
-    function myCharOptions(){
-      var main = state.profile.main, subs = state.profile.subs || [];
-      var out = [];
-      if(main) out.push(main);
-      subs.forEach(function(c){ if(c!==main && out.indexOf(c)<0) out.push(c); });
-      CHARS.forEach(function(c){ if(out.indexOf(c)<0) out.push(c); });
       return out;
     }
 
@@ -832,27 +814,28 @@
 
     /* ================= 画面切替 ================= */
     var currentTab='play';
-    var editingProfile=false;
     function showView(){
-      var has = state.profileSet;
+      var has = !!state.myChar;
       $('setup-view').classList.toggle('hidden', has);
-      $('profile-view').classList.toggle('hidden', !(has && editingProfile));
-      $('main-view').classList.toggle('hidden', !(has && !editingProfile));
-      var pb=$('profile-btn');
-      pb.classList.toggle('hidden', !has);
-      pb.textContent = editingProfile ? '閉じる' : 'プロフィール';
-      var dm=$('dm-section');
-      if(!has) $('dm-setup').appendChild(dm);
-      else if(editingProfile) $('dm-profile').appendChild(dm);
-      /* 本体（3タブ）表示中はデータ管理を出さない（試作どおり、設定／編集中のみ表示） */
-      dm.classList.toggle('hidden', has && !editingProfile);
-      if(!has) renderProfileForm($('setup-form-mount'), 'プロフィール設定');
-      if(has && editingProfile) renderProfileForm($('profile-form-mount'), 'プロフィール編集');
+      $('main-view').classList.toggle('hidden', !has);
+      if(!has) renderSetup();
       renderDM();
     }
-    $('profile-btn').addEventListener('click', function(){
-      editingProfile=!editingProfile;
-      showView();
+    /* 初期設定：自分の使用キャラを1つ選ぶ */
+    var setupChar='';
+    function renderSetup(){
+      buildCharGrid($('setup-char-grid'), CHARS, setupChar, {onPick:function(ch){
+        setupChar=ch; renderSetup();
+      }});
+      $('setup-start').disabled = !setupChar;
+    }
+    $('setup-start').addEventListener('click', function(){
+      if(!setupChar) return;
+      state.myChar=setupChar;
+      state.cond.myChar=setupChar;
+      if(!state.cond.oppChar) state.cond.oppChar='トキ';
+      save();
+      showView(); renderAll();
     });
     function switchTab(t){
       currentTab=t;
@@ -861,8 +844,10 @@
       $('tab-play').classList.toggle('hidden', t!=='play');
       $('tab-stats').classList.toggle('hidden', t!=='stats');
       $('tab-history').classList.toggle('hidden', t!=='history');
+      $('tab-data').classList.toggle('hidden', t!=='data');
       if(t==='stats') renderStats();
       if(t==='history') renderHistory();
+      if(t==='data') renderDM();
     }
     $('tabs').addEventListener('click', function(e){
       var b=e.target.closest('button[data-tab]'); if(!b) return;
@@ -1004,9 +989,8 @@
       var sw=$('shop-rename-wrap');
       if(trimmed && known.indexOf(trimmed)>=0){
         var cnt=state.matches.filter(function(m){ return m.shop===trimmed; }).length;
-        var inFav = state.profile.homes.indexOf(trimmed)>=0;
         sw.classList.remove('hidden');
-        $('shop-rename-btn').textContent='「'+trimmed+'」の名前を変更（過去の記録 '+cnt+' 件'+(inFav?'＋よく行くゲーセンの登録名':'')+'すべて）';
+        $('shop-rename-btn').textContent='「'+trimmed+'」の名前を変更（過去の記録 '+cnt+' 件すべて）';
       } else sw.classList.add('hidden');
       var fc=$('cond-format'); fc.innerHTML='';
       FORMATS.forEach(function(f){
@@ -1016,8 +1000,8 @@
         b.addEventListener('click', function(){ state.cond.format=f; save(); renderCond(); });
         fc.appendChild(b);
       });
-      buildCharGrid($('my-char-grid'), myCharOptions(), c.myChar, {onPick:function(ch){
-        state.cond.myChar=ch; save(); renderCond();
+      buildCharGrid($('my-char-grid'), CHARS, c.myChar, {onPick:function(ch){
+        state.cond.myChar=ch; state.myChar=ch; save(); renderCond();
       }});
     }
     $('cond-toggle').addEventListener('click', function(){ condOpen=!condOpen; renderCond(); });
@@ -1044,7 +1028,7 @@
         return;
       }
       playError='';
-      var m={ id:uid(), ts:Date.now(), shop:c.shop.trim(), format:c.format || 'ガチ',
+      var m={ id:uid(), ts:Date.now(), shop:c.shop.trim(), format:c.format || '野試合',
         myChar:c.myChar || '', oppName: c.oppUnknown ? UNKNOWN : (c.oppName.trim() || UNKNOWN),
         oppUnknown: !!c.oppUnknown, oppChar:c.oppChar || '', result:result, memo:'' };
       state.matches.push(m); save();
@@ -1946,129 +1930,6 @@
       }
     }
 
-    /* ================= プロフィールフォーム ================= */
-    var pfStoreChipsExpanded=false;
-    function renderProfileForm(mount, heading){
-      if(!mount) return;
-      var isSetup = !state.profileSet;
-      var pf={
-        name: isSetup ? '白上野' : state.profile.name,
-        main: isSetup ? 'ジャギ' : (state.profile.main || 'ジャギ'),
-        subs: isSetup ? [] : (state.profile.subs || []).slice(),
-        stores: isSetup ? [] : (state.profile.homes || []).slice()
-      };
-      if(isSetup && state.profile.name) pf.name=state.profile.name;
-      if(isSetup && state.profile.main) pf.main=state.profile.main;
-      if(isSetup && state.profile.subs && state.profile.subs.length) pf.subs=state.profile.subs.slice();
-      if(isSetup && state.profile.homes && state.profile.homes.length) pf.stores=state.profile.homes.slice();
-      mount.innerHTML='';
-      var form=document.createElement('div'); form.className='pf-form';
-      var h=document.createElement('h2'); h.className='pf-heading'; h.textContent=heading;
-      form.appendChild(h);
-      /* プレイヤー名 */
-      var g1=document.createElement('div');
-      g1.innerHTML='<label class="fl2">プレイヤー名</label>';
-      var nameInp=document.createElement('input');
-      nameInp.type='text'; nameInp.className='big-input'; nameInp.style.fontWeight='700';
-      nameInp.value=pf.name;
-      nameInp.addEventListener('input', function(){ pf.name=this.value; });
-      g1.appendChild(nameInp); form.appendChild(g1);
-      /* メインキャラ */
-      var g2=document.createElement('div');
-      g2.innerHTML='<span class="fl2">メインキャラ</span>';
-      var mainGrid=document.createElement('div');
-      function paintMain(){
-        buildCharGrid(mainGrid, CHARS, pf.main, {onPick:function(ch){
-          pf.main=ch;
-          pf.subs=pf.subs.filter(function(s){ return s!==ch; });
-          paintMain(); paintSubs();
-        }});
-      }
-      paintMain(); g2.appendChild(mainGrid); form.appendChild(g2);
-      /* サブキャラ */
-      var g3=document.createElement('div');
-      g3.innerHTML='<span class="fl2">サブキャラ（複数選択可）</span>';
-      var subGrid=document.createElement('div');
-      function paintSubs(){
-        var opts=CHARS.filter(function(c){ return c!==pf.main; });
-        buildCharGrid(subGrid, opts, pf.subs, {gold:true, onPick:function(ch){
-          var i=pf.subs.indexOf(ch);
-          if(i>=0) pf.subs.splice(i,1); else pf.subs.push(ch);
-          paintSubs();
-        }});
-      }
-      paintSubs(); g3.appendChild(subGrid); form.appendChild(g3);
-      /* よく行くゲーセン */
-      var g4=document.createElement('fieldset');
-      g4.style.border='none'; g4.style.padding='0'; g4.style.margin='0';
-      g4.innerHTML='<legend class="fl2" style="padding:0;">よく行くゲーセン</legend>';
-      var chipsWrap=document.createElement('div');
-      var rowsWrap=document.createElement('div'); rowsWrap.className='pf-stores'; rowsWrap.style.marginTop='8px';
-      function paintStoreChips(){
-        var opts=PRESET_SHOPS.filter(function(p){ return !pf.stores.some(function(x){ return x.trim()===p; }); });
-        chipsWrap.innerHTML='';
-        var inner=document.createElement('div');
-        inner.setAttribute('role', 'group');
-        inner.setAttribute('aria-label', 'プリセット店舗から追加');
-        buildStoreChips(inner, opts, '', function(s){
-          pf.stores=pf.stores.filter(function(x){ return x.trim().length>0; });
-          pf.stores.push(s);
-          paintStoreChips(); paintStoreRows();
-        }, pfStoreChipsExpanded, function(){ pfStoreChipsExpanded=!pfStoreChipsExpanded; paintStoreChips(); });
-        chipsWrap.appendChild(inner);
-      }
-      function paintStoreRows(){
-        rowsWrap.innerHTML='';
-        pf.stores.forEach(function(s, i){
-          var row=document.createElement('div'); row.className='store-row';
-          var inp=document.createElement('input');
-          inp.type='text'; inp.value=s; inp.placeholder='店舗名'; inp.maxLength=60;
-          inp.setAttribute('aria-label', 'よく行くゲーセン '+(i+1));
-          inp.addEventListener('input', function(){ pf.stores[i]=this.value; paintStoreChips(); });
-          var del=document.createElement('button');
-          del.type='button'; del.textContent='削除';
-          del.setAttribute('aria-label', '店舗 '+(i+1)+' を削除');
-          del.addEventListener('click', function(){ pf.stores.splice(i,1); paintStoreChips(); paintStoreRows(); });
-          row.appendChild(inp); row.appendChild(del);
-          rowsWrap.appendChild(row);
-        });
-        var add=document.createElement('button');
-        add.type='button'; add.className='addstore'; add.textContent='＋ 店舗を追加';
-        add.addEventListener('click', function(){ pf.stores.push(''); paintStoreRows(); });
-        rowsWrap.appendChild(add);
-      }
-      paintStoreChips(); paintStoreRows();
-      g4.appendChild(chipsWrap); g4.appendChild(rowsWrap);
-      form.appendChild(g4);
-      /* エラー＋保存 */
-      var err=document.createElement('p'); err.className='err hidden';
-      form.appendChild(err);
-      var sv=document.createElement('button');
-      sv.type='button'; sv.className='pf-save'; sv.textContent='保存する';
-      sv.addEventListener('click', function(){
-        if(!pf.name.trim()){
-          err.textContent='プレイヤー名を入力してください';
-          err.classList.remove('hidden');
-          return;
-        }
-        err.classList.add('hidden');
-        state.profile={
-          name: pf.name.trim(),
-          main: pf.main,
-          subs: pf.subs.filter(function(s){ return s!==pf.main; }),
-          homes: pf.stores.map(function(s){ return s.trim(); }).filter(function(s){ return s.length>0; })
-        };
-        state.profileSet=true;
-        if(!state.cond.myChar) state.cond.myChar=pf.main;
-        if(!state.cond.oppChar) state.cond.oppChar='トキ';
-        save();
-        editingProfile=false;
-        showView(); renderAll();
-      });
-      form.appendChild(sv);
-      mount.appendChild(form);
-    }
-
     /* ================= 名前変更モーダル ================= */
     var renameCtx=null;
     function openRename(kind, oldName, count, inFavorites){
@@ -2091,7 +1952,7 @@
     $('shop-rename-btn').addEventListener('click', function(){
       var name=state.cond.shop.trim();
       var cnt=state.matches.filter(function(m){ return m.shop===name; }).length;
-      openRename('shop', name, cnt, state.profile.homes.indexOf(name)>=0);
+      openRename('shop', name, cnt, false);
     });
     $('rename-cancel').addEventListener('click', function(){ $('rename-modal').classList.remove('open'); });
     $('rename-modal').addEventListener('click', function(e){
@@ -2110,7 +1971,6 @@
       } else {
         state.matches.forEach(function(m){ if(m.shop===renameCtx.oldName) m.shop=nv; });
         if(state.cond.shop===renameCtx.oldName) state.cond.shop=nv;
-        state.profile.homes=state.profile.homes.map(function(x){ return x===renameCtx.oldName ? nv : x; });
       }
       save();
       $('rename-modal').classList.remove('open');
@@ -2120,7 +1980,7 @@
     /* ================= データ管理 ================= */
     var dmNotice='', dmError='';
     var dmCsv=null;   /* {rows, bad, mode, checked, fileName} */
-    var dmBackup=null; /* {profile, matches, bad, checked, fileName} */
+    var dmBackup=null; /* {myChar, matches, bad, checked, fileName} */
     var dmWipeConfirm=false;
 
     function downloadTextFile(filename, content, mime){
@@ -2218,12 +2078,9 @@
     }
     function buildBackupJson(){
       var data={
-        app:'北斗戦績ノート', kind:'hokuto-match-note-backup', version:1,
+        app:'北斗戦績ノート', kind:'hokuto-match-note-backup', version:2,
         exportedAt:new Date().toISOString(),
-        profile: state.profileSet ? {
-          playerName: state.profile.name, mainCharacter: state.profile.main,
-          subCharacters: state.profile.subs, favoriteStores: state.profile.homes
-        } : null,
+        myCharacter: state.myChar || null,
         matches: sortedMatches().map(function(m){
           return { playedAt:new Date(m.ts).toISOString(), store:m.shop||'', format:m.format||'',
             myCharacter:m.myChar||'', opponentName:m.oppUnknown ? UNKNOWN : (m.oppName||UNKNOWN),
@@ -2237,17 +2094,14 @@
       var obj;
       try{ obj=JSON.parse(text); }catch(e){ return null; }
       if(!obj || typeof obj!=='object' || !Array.isArray(obj.matches)) return null;
-      /* 試作6形式（playedAt） */
+      /* playedAt形式（現行／試作6・プロフィール入り旧形式） */
       if(obj.matches.length===0 || typeof obj.matches[0].playedAt==='string'){
-        var profile=null;
-        if(obj.profile!==null && obj.profile!==undefined){
-          if(typeof obj.profile!=='object') return null;
-          var p=obj.profile;
-          if(typeof p.playerName!=='string' || !p.playerName.trim()) return null;
-          if(typeof p.mainCharacter!=='string' || CHARS.indexOf(p.mainCharacter)<0) return null;
-          profile={ name:p.playerName, main:p.mainCharacter,
-            subs: Array.isArray(p.subCharacters) ? p.subCharacters.filter(function(c){ return typeof c==='string' && CHARS.indexOf(c)>=0; }) : [],
-            homes: Array.isArray(p.favoriteStores) ? p.favoriteStores.filter(function(s){ return typeof s==='string'; }) : [] };
+        var myChar='';
+        if(typeof obj.myCharacter==='string' && CHARS.indexOf(obj.myCharacter)>=0) myChar=obj.myCharacter;
+        else if(obj.profile && typeof obj.profile==='object' &&
+                typeof obj.profile.mainCharacter==='string' && CHARS.indexOf(obj.profile.mainCharacter)>=0){
+          /* 旧形式（プロフィール入り）からはメインキャラを使用キャラとして引き継ぐ */
+          myChar=obj.profile.mainCharacter;
         }
         var matches=[], bad=0;
         obj.matches.forEach(function(it){
@@ -2265,16 +2119,12 @@
             myChar: it.myCharacter, oppName: unknown ? UNKNOWN : (oppName || UNKNOWN), oppUnknown: unknown,
             oppChar: it.opponentCharacter, memo: typeof it.memo==='string' ? it.memo : '', result: result });
         });
-        return {profile:profile, matches:matches, bad:bad};
+        return {myChar:myChar, matches:matches, bad:bad};
       }
       /* 旧最終版形式（ts）のバックアップも読み込めるようにする */
       if(typeof obj.matches[0].ts==='number'){
-        var prof=null;
-        if(obj.profile && typeof obj.profile==='object' && obj.profile.name && String(obj.profile.name).trim()){
-          prof={ name:String(obj.profile.name), main: CHARS.indexOf(obj.profile.main)>=0 ? obj.profile.main : '',
-            subs: Array.isArray(obj.profile.subs) ? obj.profile.subs.filter(function(c){ return CHARS.indexOf(c)>=0; }) : [],
-            homes: Array.isArray(obj.profile.homes) ? obj.profile.homes.filter(function(s){ return typeof s==='string'; }) : [] };
-        }
+        var myChar2='';
+        if(obj.profile && typeof obj.profile==='object' && CHARS.indexOf(obj.profile.main)>=0) myChar2=obj.profile.main;
         var ms2=[], bad2=0;
         obj.matches.forEach(function(it){
           if(!it || typeof it!=='object' || typeof it.ts!=='number' || isNaN(it.ts) ||
@@ -2285,7 +2135,7 @@
             myChar: it.myChar, oppName: it.oppName||UNKNOWN, oppUnknown: unk,
             oppChar: it.oppChar, memo: it.memo||'', result: it.result });
         });
-        return {profile:prof, matches:ms2, bad:bad2};
+        return {myChar:myChar2, matches:ms2, bad:bad2};
       }
       return null;
     }
@@ -2369,10 +2219,10 @@
         var per=backupPeriod(dmBackup.matches);
         bx.innerHTML='<p class="pt">バックアップの内容：対戦記録'+dmBackup.matches.length+'件'+
           (per ? '<span class="dim">（'+esc(per)+'）</span>' : '')+
-          '、プロフィール'+(dmBackup.profile ? 'あり（'+esc(dmBackup.profile.name)+'）' : 'なし')+
+          '、自分の使用キャラ設定：'+(dmBackup.myChar ? esc(dmBackup.myChar) : 'なし')+
           (dmBackup.bad>0 ? '<span class="dim">（'+dmBackup.bad+'件は形式が合わないため除外されます）</span>' : '')+'</p>';
         var wb2=document.createElement('div'); wb2.className='warnbox';
-        wb2.innerHTML='<p class="wt">復元すると今の対戦記録'+n+'件とプロフィールはすべて削除され、バックアップの内容で置き換わります。元に戻せません。</p>';
+        wb2.innerHTML='<p class="wt">復元すると今の対戦記録'+n+'件はすべて削除され、バックアップの内容で置き換わります。元に戻せません。</p>';
         var cl2=document.createElement('label'); cl2.className='checkline';
         var cb2=document.createElement('input'); cb2.type='checkbox'; cb2.checked=dmBackup.checked;
         cb2.addEventListener('change', function(){ dmBackup.checked=this.checked; renderDM(); });
@@ -2385,14 +2235,12 @@
         run2.addEventListener('click', function(){
           var data=dmBackup;
           state.matches=data.matches;
-          if(data.profile){ state.profile=data.profile; state.profileSet=true; }
-          else { state.profile=defaultProfile(); state.profileSet=false; }
+          state.myChar=data.myChar || '';
           deriveCondFromLatest();
           save();
           dmBackup=null; $('json-file').value='';
           dmNotice='バックアップから復元しました：対戦記録'+data.matches.length+'件'+(data.bad>0?'（'+data.bad+'件は形式が合わず除外）':'')+'。';
           dmError='';
-          editingProfile=false;
           afterDataRestore();
         });
         bx.appendChild(run2);
@@ -2407,7 +2255,7 @@
         wa.appendChild(b);
       } else {
         var cx=document.createElement('div'); cx.className='delconfirm2';
-        cx.innerHTML='<p class="wt">本当に削除しますか？ 対戦記録'+n+'件とプロフィールがすべて消え、元に戻せません。</p>';
+        cx.innerHTML='<p class="wt">本当に削除しますか？ 対戦記録'+n+'件と設定がすべて消え、元に戻せません。</p>';
         var br=document.createElement('div'); br.className='btnrow2';
         var del=document.createElement('button');
         del.type='button'; del.className='savebtn'; del.style.background='var(--danger)'; del.style.minHeight='48px'; del.style.fontSize='16px'; del.style.borderRadius='8px';
@@ -2416,9 +2264,8 @@
           var removed=state.matches.length;
           state=defaultState(); save();
           dmCsv=null; dmBackup=null; dmWipeConfirm=false;
-          dmNotice='全データを削除しました（対戦記録'+removed+'件とプロフィール）。';
+          dmNotice='全データを削除しました（対戦記録'+removed+'件）。';
           dmError='';
-          editingProfile=false;
           resetUiState();
           showView(); renderAll();
         });
@@ -2434,11 +2281,11 @@
       var latest=ms[ms.length-1];
       var c=defaultCond();
       if(latest){
-        c.shop=latest.shop||''; c.format=latest.format||'ガチ'; c.myChar=latest.myChar||'';
+        c.shop=latest.shop||''; c.format=latest.format||'野試合'; c.myChar=latest.myChar||'';
         c.oppName=latest.oppUnknown ? '' : (latest.oppName||'');
         c.oppUnknown=!!latest.oppUnknown; c.oppChar=latest.oppChar||'';
       }
-      if(!c.myChar && state.profile.main) c.myChar=state.profile.main;
+      if(!c.myChar) c.myChar=state.myChar || '';
       if(!c.oppChar) c.oppChar='トキ';
       state.cond=c;
     }
@@ -2487,7 +2334,7 @@
           dmBackup=null;
           dmError='バックアップファイルとして読み取れませんでした。書き出したJSONファイルを選んでください。';
         } else {
-          dmBackup={profile:data.profile, matches:data.matches, bad:data.bad, checked:false, fileName:f.name};
+          dmBackup={myChar:data.myChar, matches:data.matches, bad:data.bad, checked:false, fileName:f.name};
           dmError='';
         }
         renderDM();
@@ -2503,10 +2350,10 @@
       renderDM();
     }
     (function init(){
-      if(state.profileSet){
+      if(state.myChar){
         if(!state.cond.myChar){
           var ms=sortedMatches();
-          state.cond.myChar = (ms.length ? ms[ms.length-1].myChar : '') || state.profile.main || '';
+          state.cond.myChar = (ms.length ? ms[ms.length-1].myChar : '') || state.myChar;
         }
         if(!state.cond.oppChar){
           var ms2=sortedMatches();
