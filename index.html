@@ -392,7 +392,7 @@
                 <p class="sb-lab">今日の通算</p>
                 <p class="sb-nums"><span class="w" id="sb-w">0</span><span class="dash">-</span><span class="l" id="sb-l">0</span></p>
               </div>
-              <p class="sb-streak hidden" id="sb-streak">🔥 <span id="sb-streak-num">0</span>連勝中</p>
+              <p class="sb-streak hidden" id="sb-streak"><span id="sb-streak-emoji">🔥</span> <span id="sb-streak-num">0</span>連勝中</p>
             </div>
             <p class="sb-none hidden" id="sb-none">まだ対戦なし</p>
             <p class="sb-vs" id="sb-vs"></p>
@@ -682,6 +682,21 @@
     function dayKey(ts){ var d=new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
     var DOW = ['日','月','火','水','木','金','土'];
     function fmtDate(ts){ var d=new Date(ts); return (d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')'; }
+    function fmtDateFull(ts){ var d=new Date(ts); return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'; }
+    /* 連勝数で変わる絵文字：5連勝区切りで格上げ、50連勝以上は👑固定 */
+    function streakEmoji(n){
+      if(n>=50) return '👑';
+      if(n>=45) return '🚀';
+      if(n>=40) return '🏆';
+      if(n>=35) return '💎';
+      if(n>=30) return '🌟';
+      if(n>=25) return '☀️';
+      if(n>=20) return '☄️';
+      if(n>=15) return '🌋';
+      if(n>=10) return '⚡';
+      if(n>=5) return '💥';
+      return '🔥';
+    }
     function timeHM(ts){ var d=new Date(ts); return pad(d.getHours())+':'+pad(d.getMinutes()); }
     function todayKey(){ return dayKey(Date.now()); }
     function isTodayTs(ts){ return dayKey(ts)===todayKey(); }
@@ -890,6 +905,7 @@
       var st=$('sb-streak');
       if(v.streakKind==='win' && v.streak>=2){
         st.classList.remove('hidden');
+        $('sb-streak-emoji').textContent=streakEmoji(v.streak);
         var sn=$('sb-streak-num'); sn.textContent=v.streak;
         if(prevScore) setPop(sn, v.streak>prevScore.streak);
       } else st.classList.add('hidden');
@@ -1553,13 +1569,16 @@
       /* 総合 */
       var tw=0; all.forEach(function(m){ if(m.result==='win') tw++; });
       var tl=all.length-tw;
-      var chrono=sortedMatches(), cur=0, maxStreak=0;
-      chrono.forEach(function(m){ if(m.result==='win'){ cur++; if(cur>maxStreak) maxStreak=cur; } else cur=0; });
+      var chrono=sortedMatches(), cur=0, maxStreak=0, maxStreakTs=0;
+      chrono.forEach(function(m){
+        if(m.result==='win'){ cur++; if(cur>maxStreak){ maxStreak=cur; maxStreakTs=m.ts; } }
+        else cur=0;
+      });
       $('st-total').innerHTML=
         '<p class="lab">総合（全期間）</p>'+
         '<p class="total-nums"><span class="w">'+tw+'</span><span class="dash">-</span><span class="l">'+tl+'</span></p>'+
         '<p class="total-sub">全'+all.length+'戦 ・ 勝率 <span class="rate">'+winRateText(tw, tl)+'</span></p>'+
-        '<p class="total-streak">最大連勝記録：<span class="n">'+maxStreak+'連勝</span></p>';
+        '<p class="total-streak">最大連勝記録：<span class="n">'+maxStreak+'連勝</span>'+(maxStreak>0 ? '（'+esc(fmtDateFull(maxStreakTs))+'）' : '')+'</p>';
       /* 自分キャラ別（フィルタの影響を受けない） */
       var byMine=sortAggRows(aggregateBy(all, function(m){ return m.myChar; }, function(m){ return m.myChar+'（'+(ABBR[m.myChar]||m.myChar)+'）'; }), myCharSort);
       buildSortControl($('st-mychar-sort'), '並び替え', [
